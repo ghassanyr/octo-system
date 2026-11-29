@@ -48,8 +48,8 @@ export function Layout() {
       <aside className="sidebar">
         <div className="brand">
           <img className="brand-logo" src="/logo.png" alt="" />
-          <span>Octo</span>
-          <span className="brand-sub">project log</span>
+          <span>Octo System</span>
+          {/* <span className="brand-sub">project log</span> */}
         </div>
 
         <nav className="nav">
