@@ -6,12 +6,12 @@ import type { StreamFilter } from '../components/FilterBar';
 import { Stream } from '../components/Stream';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
-import { useUndoShortcut } from '../lib/useUndo';
+import { useUndo } from '../lib/useUndo';
 
 export function InboxPage() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<StreamFilter>('all');
-  const undo = useUndoShortcut(null);
+  const undo = useUndo(null);
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const inbox = useQuery({ queryKey: keys.inbox, queryFn: api.inbox });
   const results = useQuery({
@@ -23,6 +23,13 @@ export function InboxPage() {
   const searching = search.trim().length > 0;
   const items = searching ? results.data : inbox.data;
   const isLoading = searching ? results.isPending : inbox.isPending;
+  const error = projects.error ?? (searching ? results.error : inbox.error);
+
+  function retry() {
+    if (projects.isError) void projects.refetch();
+    if (searching && results.isError) void results.refetch();
+    if (!searching && inbox.isError) void inbox.refetch();
+  }
 
   return (
     <div className="page">
@@ -68,6 +75,9 @@ export function InboxPage() {
           isLoading={isLoading}
           filter={filter}
           onFilterChange={setFilter}
+          error={error}
+          onRetry={retry}
+          resetKey={search.trim()}
           emptyTitle={searching ? 'Nothing found' : 'Inbox zero'}
           emptyHint={
             searching ? 'Try a different word or clear the search.' : 'Add a thought above to get started.'

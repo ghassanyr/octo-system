@@ -16,6 +16,7 @@ import {
 import type { Item, Project } from '@octo/shared';
 import { FilterBar, type StreamFilter } from './FilterBar';
 import { ItemRow } from './ItemRow';
+import { ErrorState } from './StateViews';
 
 interface StreamProps {
   items: Item[] | undefined;
@@ -27,6 +28,9 @@ interface StreamProps {
   onFilterChange?: (filter: StreamFilter) => void;
   sortable?: boolean;
   onReorder?: (itemId: string, beforeId: string | null, afterId: string | null) => void;
+  error?: unknown;
+  onRetry?: () => void;
+  resetKey?: string;
 }
 
 function matchesFilter(item: Item, filter: StreamFilter): boolean {
@@ -42,6 +46,8 @@ function matchesFilter(item: Item, filter: StreamFilter): boolean {
   }
 }
 
+const RESOLVE_DELAY = 400;
+
 export function Stream({
   items,
   projects,
@@ -52,9 +58,12 @@ export function Stream({
   onFilterChange,
   sortable = false,
   onReorder,
+  error,
+  onRetry,
+  resetKey,
 }: StreamProps) {
   const [lingering, setLingering] = useState<Item[]>([]);
-  const previous = useRef<Map<string, Item> | null>(null);
+  const previousVisible = useRef<Map<string, Item> | null>(null);
   const timers = useRef<number[]>([]);
 
   const sensors = useSensors(
@@ -62,34 +71,47 @@ export function Stream({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  useEffect(() => {
-    setLingering([]);
-    previous.current = null;
-  }, [filter]);
-
-  useEffect(() => {
-    const current = new Map((items ?? []).map((item) => [item.id, item]));
-    const last = previous.current;
-    previous.current = current;
-
-    if (!last || filter === 'all') return;
-
-    const gone = [...last.values()].filter((item) => !current.has(item.id));
-    if (!gone.length) return;
-
-    setLingering((existing) => [...existing, ...gone]);
-    const timer = window.setTimeout(() => {
-      setLingering((existing) => existing.filter((item) => !gone.some((g) => g.id === item.id)));
-    }, 400);
-    timers.current.push(timer);
-  }, [items, filter]);
-
-  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
-
   const filtered = useMemo(
     () => (items ?? []).filter((item) => matchesFilter(item, filter)),
     [items, filter],
   );
+
+  useEffect(() => {
+    setLingering([]);
+    previousVisible.current = null;
+  }, [filter, resetKey]);
+
+  useEffect(() => {
+    const allById = new Map((items ?? []).map((item) => [item.id, item]));
+    const visibleById = new Map(filtered.map((item) => [item.id, item]));
+    const last = previousVisible.current;
+    previousVisible.current = visibleById;
+
+    if (!last || filter === 'all' || isLoading) return;
+
+    const completed = [...last.values()]
+      .map((item) => allById.get(item.id))
+      .filter(
+        (item): item is Item =>
+          item !== undefined && item.status === 'done' && !visibleById.has(item.id),
+      );
+
+    if (!completed.length) return;
+
+    setLingering((existing) => [
+      ...existing.filter((entry) => !completed.some((item) => item.id === entry.id)),
+      ...completed,
+    ]);
+
+    const timer = window.setTimeout(() => {
+      setLingering((existing) =>
+        existing.filter((entry) => !completed.some((item) => item.id === entry.id)),
+      );
+    }, RESOLVE_DELAY);
+    timers.current.push(timer);
+  }, [filtered, items, filter, isLoading]);
+
+  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
 
   const visible = useMemo(() => {
     const shown = new Set(filtered.map((item) => item.id));
@@ -117,10 +139,23 @@ export function Stream({
     onReorder(activeId, next[to - 1] ?? null, next[to + 1] ?? null);
   }
 
+  const filters = onFilterChange && (
+    <FilterBar value={filter} onChange={onFilterChange} />
+  );
+
+  if (error) {
+    return (
+      <>
+        {filters}
+        <ErrorState title="Could not load entries" error={error} onRetry={onRetry} />
+      </>
+    );
+  }
+
   if (isLoading) {
     return (
       <>
-        {onFilterChange && <FilterBar value={filter} onChange={onFilterChange} />}
+        {filters}
         <ul className="stream" aria-busy="true">
           {[0, 1, 2, 3].map((index) => (
             <li key={index} className="skeleton skeleton-row" />
@@ -133,7 +168,7 @@ export function Stream({
   if (visible.length === 0) {
     return (
       <>
-        {onFilterChange && <FilterBar value={filter} onChange={onFilterChange} />}
+        {filters}
         <div className="empty-state">
           <div className="empty-mark">✳</div>
           <h2>{emptyTitle}</h2>
@@ -160,7 +195,7 @@ export function Stream({
 
   return (
     <>
-      {onFilterChange && <FilterBar value={filter} onChange={onFilterChange} />}
+      {filters}
       {draggingEnabled ? (
         <DndContext
           sensors={sensors}

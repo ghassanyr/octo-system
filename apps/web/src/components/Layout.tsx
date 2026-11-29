@@ -4,10 +4,15 @@ import { Archive, CalendarCheck2, Inbox, Plus } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
+import { useShortcuts } from '../lib/useShortcuts';
+import { useToast } from './Toasts';
 
 export function Layout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
+  useShortcuts();
+
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
@@ -15,10 +20,18 @@ export function Layout() {
   const create = useMutation({
     mutationFn: (projectName: string) => api.createProject(projectName),
     onSuccess: async (project) => {
+      toast.push({ title: `${project.name} created` });
       setName('');
       setCreating(false);
       await queryClient.invalidateQueries({ queryKey: keys.projects });
       navigate(`/p/${project.id}`);
+    },
+    onError: (error) => {
+      toast.push({
+        title: 'Could not create project',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
     },
   });
 
@@ -84,13 +97,22 @@ export function Layout() {
                 aria-label="Project name"
               />
               <button type="submit" disabled={create.isPending || !name.trim()}>
-                Add
+                {create.isPending ? 'Adding…' : 'Add'}
               </button>
             </form>
           )}
 
           <div className="project-list">
             {projects.isPending && <div className="skeleton nav-skeleton" />}
+            {projects.isError && (
+              <button
+                type="button"
+                className="sidebar-error"
+                onClick={() => void projects.refetch()}
+              >
+                Projects unavailable · retry
+              </button>
+            )}
             {active.map((project) => (
               <NavLink
                 key={project.id}
@@ -101,12 +123,21 @@ export function Layout() {
                 <span className="truncate">{project.name}</span>
               </NavLink>
             ))}
-            {!projects.isPending && active.length === 0 && (
+            {!projects.isPending && !projects.isError && active.length === 0 && (
               <p className="sidebar-hint">No projects yet. Add one above.</p>
             )}
           </div>
         </div>
 
+        <div className="sidebar-footer">
+          <span>
+            <kbd>/</kbd> capture
+          </span>
+          <span>
+            <kbd>g</kbd> <kbd>i</kbd> inbox · <kbd>g</kbd> <kbd>r</kbd> review
+          </span>
+          <span className="shortcut-hint">Waiting for i or r…</span>
+        </div>
       </aside>
 
       <main className="main">

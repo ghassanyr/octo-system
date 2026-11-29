@@ -1,14 +1,24 @@
-import { useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '../components/Toasts';
 import { api } from './api';
 import { isItemQuery, keys } from './queries';
 
+function message(error: unknown): string {
+  return error instanceof Error ? error.message : 'Please try again.';
+}
+
 export function useUndo(projectId?: string | null) {
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   return useMutation({
     mutationFn: () => api.undo(projectId ?? null),
-    onSuccess: async () => {
+    onSuccess: async (record) => {
+      toast.push({
+        title: record ? 'Undone' : 'Nothing left to undo',
+        detail: record ? 'The last change was rolled back.' : undefined,
+        tone: record ? 'success' : 'info',
+      });
       await Promise.all([
         queryClient.invalidateQueries({ predicate: isItemQuery }),
         queryClient.invalidateQueries({ queryKey: keys.projects }),
@@ -16,27 +26,8 @@ export function useUndo(projectId?: string | null) {
         queryClient.invalidateQueries({ queryKey: keys.stale }),
       ]);
     },
+    onError: (error) => {
+      toast.push({ title: 'Could not undo', detail: message(error), tone: 'error' });
+    },
   });
-}
-
-export function useUndoShortcut(projectId?: string | null) {
-  const undo = useUndo(projectId);
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (!(event.ctrlKey || event.metaKey) || event.shiftKey) return;
-      if (event.key.toLowerCase() !== 'z') return;
-
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
-
-      event.preventDefault();
-      undo.mutate();
-    }
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [undo.mutate]);
-
-  return undo;
 }

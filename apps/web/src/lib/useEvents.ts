@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { EventInput, Item } from '@octo/shared';
+import { useToast } from '../components/Toasts';
 import { api } from './api';
 import { addItem, patchItem, removeItem, reorderItem } from './cache';
 import { isItemQuery, keys } from './queries';
@@ -25,8 +26,33 @@ function optimisticItem(input: Extract<EventInput, { type: 'item.add' }>): Item 
   };
 }
 
+function confirmation(input: EventInput): string {
+  switch (input.type) {
+    case 'item.add':
+      return 'Entry added';
+    case 'item.status': {
+      const status = input.payload.status;
+      if (status === 'done') return 'Marked done';
+      return `Status: ${status.charAt(0).toUpperCase()}${status.slice(1)}`;
+    }
+    case 'item.reorder':
+      return 'Order updated';
+    case 'item.move':
+      return 'Entry moved';
+    case 'item.edit':
+      return 'Entry updated';
+    case 'item.snooze':
+      return 'Snoozed for 14 days';
+    case 'item.delete':
+      return 'Entry archived';
+    default:
+      return 'Change saved';
+  }
+}
+
 export function useEvents() {
   const queryClient = useQueryClient();
+  const toast = useToast();
 
   return useMutation({
     mutationFn: (input: EventInput) => api.appendEvent(input),
@@ -78,6 +104,16 @@ export function useEvents() {
           removeItem(queryClient, input.payload.itemId);
           break;
       }
+    },
+    onSuccess: (_record, input) => {
+      toast.push({ title: confirmation(input), tone: 'success' });
+    },
+    onError: (error) => {
+      toast.push({
+        title: 'Could not save change',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ predicate: isItemQuery });

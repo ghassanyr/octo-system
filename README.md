@@ -4,7 +4,7 @@ A self-hosted, single-user project log. Multiple projects, one append-only strea
 
 ## Status
 
-Milestone M4 (review and search) is complete. Review groups finished work by week, the stale sweep can mark done/snooze/archive, and search works globally or within one project. The web UI is still dev-only; serving the built web app from the API is planned for M6.
+Milestone M5 (feel and polish) is complete. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`. The web UI is still dev-only; serving the built web app from the API is planned for M6.
 
 ## Data
 
@@ -26,6 +26,8 @@ pnpm dev
 - `/api` requests from the web app are proxied to the API by Vite.
 
 To load repeatable demo data for review and search, run `pnpm seed`. It adds two projects and ten entries with completion and stale timestamps relative to the current week; running it again skips entries that already exist.
+
+Shortcuts: `/` focuses capture, `g i` opens Inbox, `g r` opens Review, `Esc` clears the composer, and `Ctrl+Z` (or `Cmd+Z`) undoes the last change in the current scope.
 
 ## Checks
 

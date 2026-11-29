@@ -1,16 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ErrorState } from '../components/StateViews';
+import { useToast } from '../components/Toasts';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
 
 export function ArchivedPage() {
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const queryClient = useQueryClient();
+  const toast = useToast();
   const restore = useMutation({
     mutationFn: (id: string) => api.restoreProject(id),
-    onSuccess: async () => {
+    onSuccess: async (project) => {
+      toast.push({ title: `${project.name} restored` });
       await queryClient.invalidateQueries({ queryKey: keys.projects });
+    },
+    onError: (error) => {
+      toast.push({
+        title: 'Could not restore project',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
     },
   });
 
@@ -27,7 +38,16 @@ export function ArchivedPage() {
       </header>
 
       <div className="panel">
-        {archived.length === 0 && <p className="panel-empty">No archived projects yet.</p>}
+        {projects.isError && (
+          <ErrorState
+            title="Could not load projects"
+            error={projects.error}
+            onRetry={() => void projects.refetch()}
+          />
+        )}
+        {!projects.isPending && !projects.isError && archived.length === 0 && (
+          <p className="panel-empty">No archived projects yet.</p>
+        )}
         <ul className="archive-list">
           {archived.map((project) => (
             <li key={project.id}>
@@ -39,9 +59,10 @@ export function ArchivedPage() {
                 type="button"
                 className="quiet-button"
                 onClick={() => restore.mutate(project.id)}
+                disabled={restore.isPending}
               >
                 <RotateCcw size={14} />
-                Restore
+                {restore.isPending ? 'Restoring…' : 'Restore'}
               </button>
             </li>
           ))}

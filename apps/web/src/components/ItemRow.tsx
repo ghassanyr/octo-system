@@ -127,9 +127,12 @@ export function ItemRow({
     }
   }
 
+  const dndTransform = CSS.Transform.toString(transform);
   const style = {
-    animationDelay: `${Math.min(index, 5) * 28}ms`,
-    transform: CSS.Transform.toString(transform),
+    animationDelay: `${Math.min(index, 4) * 32}ms`,
+    transform: isDragging
+      ? `${dndTransform ?? ''} scale(1.02)`.trim()
+      : (dndTransform ?? undefined),
     transition,
   };
 

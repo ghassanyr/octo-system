@@ -71,7 +71,10 @@ export function Composer({ projectId, projects }: ComposerProps) {
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Escape') setText('');
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    if (text) setText('');
+    else event.currentTarget.blur();
   }
 
   return (
@@ -97,6 +100,7 @@ export function Composer({ projectId, projects }: ComposerProps) {
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={onKeyDown}
+          data-composer-input
           placeholder="What needs doing? Use #tag or !project"
           aria-label="New entry"
         />

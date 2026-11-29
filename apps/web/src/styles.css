@@ -21,7 +21,8 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fast: 140ms;
   --normal: 220ms;
-  --slow: 360ms;
+  --slow: 280ms;
+  --check: 180ms;
 
   color-scheme: dark;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -273,6 +274,9 @@ button:disabled {
 }
 
 .sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   margin-top: auto;
   padding: 14px 10px 0;
   border-top: 1px solid var(--line);
@@ -280,15 +284,64 @@ button:disabled {
   color: var(--muted);
 }
 
+.sidebar-footer kbd {
+  display: inline-block;
+  min-width: 17px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(251, 246, 246, 0.06);
+  font-family: inherit;
+  font-size: 0.68rem;
+  text-align: center;
+  color: var(--text);
+}
+
+.shortcut-hint {
+  display: none;
+  color: var(--highlight);
+}
+
+body[data-shortcut='g'] .shortcut-hint {
+  display: block;
+}
+
+.sidebar-error {
+  padding: 8px 10px;
+  border: 1px solid rgba(251, 246, 246, 0.24);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.76rem;
+  text-align: left;
+  color: var(--muted);
+}
+
+.sidebar-error:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
 .main {
   min-width: 0;
   background: var(--canvas);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .page {
   max-width: 860px;
   margin: 0 auto;
   padding: 48px 40px 96px;
+  animation: page-in var(--normal) var(--ease) both;
 }
 
 .page-header {
@@ -790,12 +843,23 @@ h1:hover .rename-trigger,
   color: var(--on-accent);
 }
 
+@keyframes check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 .check svg {
   opacity: 0;
   transform: scale(0.4);
   transition:
-    transform var(--fast) var(--ease),
-    opacity var(--fast) var(--ease);
+    transform var(--check) ease-out,
+    opacity var(--check) ease-out;
 }
 
 .check:hover {
@@ -809,6 +873,7 @@ h1:hover .rename-trigger,
 .check.checked svg {
   opacity: 1;
   transform: scale(1);
+  animation: check-pop var(--check) ease-out;
 }
 
 .kind-icon {
@@ -941,6 +1006,163 @@ a.row-title:hover {
   margin: 0;
   font-size: 0.86rem;
   color: var(--muted);
+}
+
+@keyframes error-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 24px;
+  border: 1px solid rgba(251, 246, 246, 0.28);
+  border-radius: 14px;
+  text-align: center;
+  animation: error-shake 220ms var(--ease);
+}
+
+.error-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(251, 246, 246, 0.12);
+  color: var(--text);
+}
+
+.error-state h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.error-state p {
+  max-width: 360px;
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.error-state .quiet-button {
+  margin-top: 4px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.toast-stack {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, calc(100vw - 48px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: var(--sidebar);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
+  pointer-events: auto;
+  animation: toast-in var(--normal) var(--ease) both;
+}
+
+.toast.toast-error {
+  border-left-color: var(--light);
+}
+
+.toast.toast-info {
+  border-left-color: var(--dim);
+}
+
+.toast.is-leaving {
+  animation: toast-out 180ms var(--ease) both;
+}
+
+.toast-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(119, 170, 86, 0.3);
+  color: var(--text);
+}
+
+.toast-error .toast-icon {
+  background: rgba(251, 246, 246, 0.14);
+}
+
+.toast-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.82rem;
+}
+
+.toast-copy strong {
+  font-weight: 600;
+}
+
+.toast-copy span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.toast-dismiss {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.toast-dismiss:hover {
+  background: rgba(251, 246, 246, 0.1);
+  color: var(--text);
 }
 
 .skeleton {
@@ -1086,10 +1308,91 @@ a.row-title:hover {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: var(--fast) !important;
+    transition-duration: var(--fast) !important;
     scroll-behavior: auto !important;
+  }
+
+  button,
+  .page,
+  .row,
+  .row:hover,
+  .row.is-dragging,
+  .check svg,
+  .check.checked svg,
+  .status-menu,
+  .error-state,
+  .toast,
+  .toast.is-leaving,
+  .empty-state {
     transform: none !important;
+  }
+
+  .skeleton {
+    animation-duration: 1.3s !important;
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes row-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes row-resolve {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes check-pop {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes error-shake {
+    from,
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes toast-out {
+    to {
+      opacity: 0;
+    }
   }
 }

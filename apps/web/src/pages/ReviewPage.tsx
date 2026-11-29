@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Archive, Check, Clock3 } from 'lucide-react';
 import type { Item } from '@octo/shared';
+import { ErrorState } from '../components/StateViews';
 import { api, type DigestEntry } from '../lib/api';
 import { keys } from '../lib/queries';
 import { relativeTime, weekLabel, weekOptions } from '../lib/time';
@@ -95,7 +96,14 @@ export function ReviewPage() {
               <div className="skeleton skeleton-row" />
             </div>
           )}
-          {!digest.isPending && groups.length === 0 && (
+          {digest.isError && (
+            <ErrorState
+              title="Could not load digest"
+              error={digest.error}
+              onRetry={() => void digest.refetch()}
+            />
+          )}
+          {!digest.isPending && !digest.isError && groups.length === 0 && (
             <p className="panel-empty">Nothing was marked done in that week.</p>
           )}
           {groups.map(([week, entries]) => (
@@ -127,7 +135,14 @@ export function ReviewPage() {
               <div className="skeleton skeleton-row" />
             </div>
           )}
-          {!stale.isPending && stale.data?.length === 0 && (
+          {stale.isError && (
+            <ErrorState
+              title="Could not load stale entries"
+              error={stale.error}
+              onRetry={() => void stale.refetch()}
+            />
+          )}
+          {!stale.isPending && !stale.isError && stale.data?.length === 0 && (
             <p className="panel-empty">Nothing has gone quiet.</p>
           )}
           <ul className="stale-list">
@@ -142,6 +157,7 @@ export function ReviewPage() {
                     type="button"
                     className="icon-button ghost"
                     onClick={() => finish(item)}
+                    disabled={events.isPending}
                     aria-label={`Mark ${item.title} done`}
                     title="Mark done"
                   >
@@ -151,6 +167,7 @@ export function ReviewPage() {
                     type="button"
                     className="icon-button ghost"
                     onClick={() => snooze(item)}
+                    disabled={events.isPending}
                     aria-label={`Snooze ${item.title} for 14 days`}
                     title="Snooze 14 days"
                   >
@@ -160,6 +177,7 @@ export function ReviewPage() {
                     type="button"
                     className="icon-button ghost"
                     onClick={() => archive(item)}
+                    disabled={events.isPending}
                     aria-label={`Archive ${item.title}`}
                     title="Archive"
                   >

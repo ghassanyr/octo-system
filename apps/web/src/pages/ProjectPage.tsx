@@ -5,16 +5,19 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { OrderMode, Project } from '@octo/shared';
 import { Composer } from '../components/Composer';
 import type { StreamFilter } from '../components/FilterBar';
+import { ErrorState } from '../components/StateViews';
 import { Stream } from '../components/Stream';
+import { useToast } from '../components/Toasts';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
 import { useEvents } from '../lib/useEvents';
-import { useUndoShortcut } from '../lib/useUndo';
+import { useUndo } from '../lib/useUndo';
 
 export function ProjectPage() {
   const { projectId = '' } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const toast = useToast();
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const project = projects.data?.find((entry) => entry.id === projectId);
   const items = useQuery({
@@ -23,7 +26,7 @@ export function ProjectPage() {
     enabled: Boolean(project),
   });
   const events = useEvents();
-  const undo = useUndoShortcut(projectId);
+  const undo = useUndo(projectId);
   const [filter, setFilter] = useState<StreamFilter>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
@@ -37,20 +40,37 @@ export function ProjectPage() {
   });
   const visibleItems = searching ? results.data : items.data;
   const isLoading = projects.isPending || (searching ? results.isPending : items.isPending);
+  const error = projects.error ?? (searching ? results.error : items.error);
 
   const rename = useMutation({
     mutationFn: (nextName: string) => api.renameProject(projectId, nextName),
-    onSuccess: async () => {
+    onSuccess: async (updated) => {
+      toast.push({ title: `${updated.name} saved` });
       await queryClient.invalidateQueries({ queryKey: keys.projects });
       setEditing(false);
+    },
+    onError: (error) => {
+      toast.push({
+        title: 'Could not rename project',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
     },
   });
 
   const archive = useMutation({
     mutationFn: () => api.archiveProject(projectId),
-    onSuccess: async () => {
+    onSuccess: async (archived) => {
+      toast.push({ title: `${archived.name} archived` });
       await queryClient.invalidateQueries({ queryKey: keys.projects });
       navigate('/');
+    },
+    onError: (error) => {
+      toast.push({
+        title: 'Could not archive project',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
     },
   });
 
@@ -61,6 +81,13 @@ export function ProjectPage() {
         queryClient.invalidateQueries({ queryKey: keys.projects }),
         queryClient.invalidateQueries({ queryKey: keys.projectItems(projectId) }),
       ]);
+    },
+    onError: (error) => {
+      toast.push({
+        title: 'Could not save order',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
     },
   });
 
@@ -88,6 +115,7 @@ export function ProjectPage() {
 
   function resetOrder() {
     patchOrderMode('chronological');
+    toast.push({ title: 'Back to newest first', tone: 'info' });
     void orderMode.mutateAsync('chronological');
   }
 
@@ -96,8 +124,32 @@ export function ProjectPage() {
     if (name.trim()) rename.mutate(name.trim());
   }
 
+  function retry() {
+    if (projects.isError) void projects.refetch();
+    if (searching && results.isError) void results.refetch();
+    if (!searching && items.isError) void items.refetch();
+  }
+
+  if (!project && !projects.isPending && !projects.isError) {
+    return (
+      <div className="page" key={projectId}>
+        <header className="page-header">
+          <div>
+            <p className="eyebrow">Project</p>
+            <h1>Not found</h1>
+          </div>
+        </header>
+        <ErrorState
+          title="That project is not here"
+          hint="It may have been removed from this database."
+          onRetry={() => void projects.refetch()}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="page">
+    <div className="page" key={projectId}>
       <header className="page-header">
         <div>
           <p className="eyebrow">Project</p>
@@ -146,7 +198,7 @@ export function ProjectPage() {
           disabled={archive.isPending}
         >
           <Archive size={15} />
-          Archive
+          {archive.isPending ? 'Archiving…' : 'Archive'}
         </button>
       </header>
 
@@ -197,6 +249,9 @@ export function ProjectPage() {
           onFilterChange={setFilter}
           sortable={!searching}
           onReorder={handleReorder}
+          error={error}
+          onRetry={retry}
+          resetKey={search.trim()}
           emptyTitle={searching ? 'Nothing found here' : 'A fresh page'}
           emptyHint={
             searching
