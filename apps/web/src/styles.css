@@ -815,8 +815,8 @@ h1:hover .rename-trigger,
 }
 
 .row:hover {
-  background: var(--surface-strong);
-  border-color: rgba(119, 170, 86, 0.6);
+  background: rgba(211, 218, 226, 0.12);
+  border-color: var(--line);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
   transform: translateY(-1px);
 }
