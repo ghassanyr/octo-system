@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, CalendarCheck2, Inbox, Plus } from 'lucide-react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Archive, CalendarCheck2, FolderClosed, Inbox, Plus, X } from 'lucide-react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
 import { useShortcuts } from '../lib/useShortcuts';
@@ -9,6 +9,7 @@ import { useToast } from './Toasts';
 
 export function Layout() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const toast = useToast();
   useShortcuts();
@@ -16,6 +17,11 @@ export function Layout() {
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    setSheetOpen(false);
+  }, [location.pathname]);
 
   const create = useMutation({
     mutationFn: (projectName: string) => api.createProject(projectName),
@@ -43,13 +49,89 @@ export function Layout() {
   const active = projects.data?.filter((project) => project.status === 'active') ?? [];
   const archived = projects.data?.filter((project) => project.status === 'archived') ?? [];
 
+  function renderProjectPanel(onNavigate?: () => void) {
+    return (
+      <div className="sidebar-section">
+        <div className="section-heading">
+          <span>Projects</span>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="New project"
+            onClick={() => setCreating((open) => !open)}
+          >
+            <Plus size={16} />
+          </button>
+        </div>
+
+        {creating && (
+          <form className="new-project" onSubmit={submit}>
+            <input
+              autoFocus
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setCreating(false);
+              }}
+              placeholder="Project name"
+              aria-label="Project name"
+            />
+            <button type="submit" disabled={create.isPending || !name.trim()}>
+              {create.isPending ? 'Adding…' : 'Add'}
+            </button>
+          </form>
+        )}
+
+        <div className="project-list">
+          {projects.isPending && <div className="skeleton nav-skeleton" />}
+          {projects.isError && (
+            <button
+              type="button"
+              className="sidebar-error"
+              onClick={() => void projects.refetch()}
+            >
+              Projects unavailable · retry
+            </button>
+          )}
+          {active.map((project) => (
+            <NavLink
+              key={project.id}
+              to={`/p/${project.id}`}
+              onClick={onNavigate}
+              className={({ isActive }) => `nav-link project-link${isActive ? ' active' : ''}`}
+            >
+              <span className="project-dot" />
+              <span className="truncate">{project.name}</span>
+            </NavLink>
+          ))}
+          {!projects.isPending && !projects.isError && active.length === 0 && (
+            <p className="sidebar-hint">No projects yet. Add one above.</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell">
+      <header className="mobile-header">
+        <img className="brand-logo" src="/logo.png" alt="" />
+        <span>Octo System</span>
+        <button
+          type="button"
+          className="mobile-menu"
+          onClick={() => setSheetOpen(true)}
+          aria-label="Open projects"
+          aria-expanded={sheetOpen}
+        >
+          <FolderClosed size={19} />
+        </button>
+      </header>
+
       <aside className="sidebar">
         <div className="brand">
           <img className="brand-logo" src="/logo.png" alt="" />
           <span>Octo System</span>
-          {/* <span className="brand-sub">project log</span> */}
         </div>
 
         <nav className="nav">
@@ -71,63 +153,7 @@ export function Layout() {
           </NavLink>
         </nav>
 
-        <div className="sidebar-section">
-          <div className="section-heading">
-            <span>Projects</span>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="New project"
-              onClick={() => setCreating((open) => !open)}
-            >
-              <Plus size={16} />
-            </button>
-          </div>
-
-          {creating && (
-            <form className="new-project" onSubmit={submit}>
-              <input
-                autoFocus
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape') setCreating(false);
-                }}
-                placeholder="Project name"
-                aria-label="Project name"
-              />
-              <button type="submit" disabled={create.isPending || !name.trim()}>
-                {create.isPending ? 'Adding…' : 'Add'}
-              </button>
-            </form>
-          )}
-
-          <div className="project-list">
-            {projects.isPending && <div className="skeleton nav-skeleton" />}
-            {projects.isError && (
-              <button
-                type="button"
-                className="sidebar-error"
-                onClick={() => void projects.refetch()}
-              >
-                Projects unavailable · retry
-              </button>
-            )}
-            {active.map((project) => (
-              <NavLink
-                key={project.id}
-                to={`/p/${project.id}`}
-                className={({ isActive }) => `nav-link project-link${isActive ? ' active' : ''}`}
-              >
-                <span className="project-dot" />
-                <span className="truncate">{project.name}</span>
-              </NavLink>
-            ))}
-            {!projects.isPending && !projects.isError && active.length === 0 && (
-              <p className="sidebar-hint">No projects yet. Add one above.</p>
-            )}
-          </div>
-        </div>
+        {renderProjectPanel()}
 
         <div className="sidebar-footer">
           <span>
@@ -143,6 +169,66 @@ export function Layout() {
       <main className="main">
         <Outlet />
       </main>
+
+      {sheetOpen && (
+        <div className="mobile-sheet-layer">
+          <button
+            type="button"
+            className="mobile-sheet-backdrop"
+            aria-label="Close projects"
+            onClick={() => setSheetOpen(false)}
+          />
+          <div className="mobile-sheet" role="dialog" aria-modal="true" aria-label="Projects">
+            <div className="mobile-sheet-head">
+              <span>Projects</span>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Close projects"
+                onClick={() => setSheetOpen(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="mobile-sheet-body">{renderProjectPanel(() => setSheetOpen(false))}</div>
+          </div>
+        </div>
+      )}
+
+      <nav className="mobile-nav" aria-label="Primary">
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) => `mobile-nav-link${isActive ? ' active' : ''}`}
+        >
+          <Inbox size={19} />
+          <span>Inbox</span>
+        </NavLink>
+        <NavLink
+          to="/review"
+          className={({ isActive }) => `mobile-nav-link${isActive ? ' active' : ''}`}
+        >
+          <CalendarCheck2 size={19} />
+          <span>Review</span>
+        </NavLink>
+        <button
+          type="button"
+          className={`mobile-nav-link${sheetOpen ? ' active' : ''}`}
+          onClick={() => setSheetOpen(true)}
+          aria-expanded={sheetOpen}
+        >
+          <FolderClosed size={19} />
+          <span>Projects</span>
+        </button>
+        <NavLink
+          to="/archived"
+          className={({ isActive }) => `mobile-nav-link${isActive ? ' active' : ''}`}
+        >
+          <Archive size={19} />
+          <span>Archived</span>
+          {archived.length > 0 && <span className="mobile-nav-count">{archived.length}</span>}
+        </NavLink>
+      </nav>
     </div>
   );
 }

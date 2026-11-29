@@ -88,6 +88,7 @@ export function Composer({ projectId, projects }: ComposerProps) {
             className={`kind-button${kind === value ? ' selected' : ''}`}
             onClick={() => setKind(value)}
             aria-pressed={kind === value}
+            aria-label={label}
             title={label}
           >
             <Icon size={16} />
