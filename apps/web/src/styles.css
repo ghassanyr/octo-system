@@ -515,6 +515,80 @@ h1:hover .rename-trigger,
   color: var(--muted);
 }
 
+.stream-tools {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.stream-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.order-state {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--highlight);
+}
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.text-button:hover:not(:disabled) {
+  background: rgba(22, 125, 141, 0.28);
+  color: var(--text);
+}
+
+.text-button:disabled {
+  opacity: 0.42;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.filter-chip {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(238, 238, 238, 0.04);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.filter-chip:hover {
+  background: rgba(22, 125, 141, 0.24);
+  color: var(--text);
+}
+
+.filter-chip.selected {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.filter-chip span {
+  margin-left: 5px;
+  opacity: 0.7;
+}
+
 .stream {
   display: flex;
   flex-direction: column;
@@ -536,6 +610,7 @@ h1:hover .rename-trigger,
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -550,6 +625,112 @@ h1:hover .rename-trigger,
     box-shadow var(--normal) var(--ease),
     opacity var(--slow) var(--ease),
     transform var(--normal) var(--ease);
+}
+
+.row.is-dragging {
+  z-index: 2;
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.32);
+}
+
+.row.is-resolving {
+  pointer-events: none;
+  animation: row-resolve 400ms var(--ease) forwards;
+}
+
+@keyframes row-resolve {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.drag-handle {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 28px;
+  flex: 0 0 auto;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+}
+
+.drag-handle:hover {
+  background: rgba(22, 125, 141, 0.28);
+  color: var(--text);
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.kind-button-row {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(22, 125, 141, 0.32);
+  color: var(--highlight);
+}
+
+.kind-button-row:hover {
+  background: rgba(22, 125, 141, 0.52);
+}
+
+.status-menu {
+  position: absolute;
+  top: 44px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--sidebar);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+  animation: menu-in var(--fast) var(--ease) both;
+}
+
+.status-menu button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8rem;
+  text-align: left;
+  text-transform: capitalize;
+}
+
+.status-menu button:hover {
+  background: rgba(22, 125, 141, 0.32);
+  color: var(--text);
+}
+
+.status-menu button.selected {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .row:hover {
@@ -865,5 +1046,6 @@ a.row-title:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+    transform: none !important;
   }
 }

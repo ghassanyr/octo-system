@@ -1,4 +1,4 @@
-import type { EventInput, EventRecord, Item, Project } from '@octo/shared';
+import type { EventInput, EventRecord, Item, OrderMode, Project } from '@octo/shared';
 
 export interface DigestEntry {
   itemId: string;
@@ -36,6 +36,12 @@ export const api = {
     request<Project>(`/projects/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ name }),
+    }),
+
+  setOrderMode: (id: string, orderMode: OrderMode) =>
+    request<Project>(`/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ orderMode }),
     }),
 
   archiveProject: (id: string) => request<Project>(`/projects/${id}/archive`, { method: 'POST' }),

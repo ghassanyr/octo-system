@@ -1,5 +1,16 @@
-import type { Item, Project } from '@octo/shared';
-import { Check, ExternalLink, Link2, ListChecks, StickyNote, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import type { Item, ItemStatus, Project } from '@octo/shared';
+import {
+  Check,
+  ExternalLink,
+  GripVertical,
+  Link2,
+  ListChecks,
+  StickyNote,
+  Trash2,
+} from 'lucide-react';
 import { relativeTime } from '../lib/time';
 import { useEvents } from '../lib/useEvents';
 
@@ -7,6 +18,8 @@ interface ItemRowProps {
   item: Item;
   projects: Project[];
   index: number;
+  sortable?: boolean;
+  resolving?: boolean;
 }
 
 const kindIcons = {
@@ -15,13 +28,59 @@ const kindIcons = {
   link: Link2,
 };
 
-export function ItemRow({ item, projects, index }: ItemRowProps) {
+const statusOrder: ItemStatus[] = ['open', 'doing', 'blocked', 'done'];
+
+export function ItemRow({
+  item,
+  projects,
+  index,
+  sortable = false,
+  resolving = false,
+}: ItemRowProps) {
   const events = useEvents();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const rowRef = useRef<HTMLLIElement | null>(null);
+  const pressTimer = useRef<number | null>(null);
   const KindIcon = kindIcons[item.kind];
   const done = item.status === 'done';
 
-  function toggleStatus() {
-    const status = done ? 'open' : 'done';
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: item.id,
+    disabled: !sortable,
+  });
+
+  useEffect(() => {
+    function close(event: PointerEvent) {
+      if (!rowRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+    },
+    [],
+  );
+
+  function setRowRef(node: HTMLLIElement | null) {
+    rowRef.current = node;
+    setNodeRef(node);
+  }
+
+  function setStatus(status: ItemStatus) {
+    setMenuOpen(false);
+    if (status === item.status) return;
+
     events.mutate({
       type: 'item.status',
       projectId: item.projectId,
@@ -32,6 +91,11 @@ export function ItemRow({ item, projects, index }: ItemRowProps) {
         previousStatus: item.status,
       },
     });
+  }
+
+  function cycleStatus() {
+    const current = statusOrder.indexOf(item.status);
+    setStatus(statusOrder[(current + 1) % statusOrder.length]!);
   }
 
   function move(projectId: string) {
@@ -50,25 +114,83 @@ export function ItemRow({ item, projects, index }: ItemRowProps) {
     });
   }
 
+  function startPress(event: ReactPointerEvent<HTMLLIElement>) {
+    const target = event.target as HTMLElement;
+    if (target.closest('button, a, select, .drag-handle')) return;
+    pressTimer.current = window.setTimeout(() => setMenuOpen(true), 550);
+  }
+
+  function cancelPress() {
+    if (pressTimer.current !== null) {
+      window.clearTimeout(pressTimer.current);
+      pressTimer.current = null;
+    }
+  }
+
+  const style = {
+    animationDelay: `${Math.min(index, 5) * 28}ms`,
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
   return (
     <li
-      className={`row${done ? ' is-done' : ''}`}
-      style={{ animationDelay: `${Math.min(index, 5) * 28}ms` }}
+      ref={setRowRef}
+      className={`row${done ? ' is-done' : ''}${isDragging ? ' is-dragging' : ''}${resolving ? ' is-resolving' : ''}`}
+      style={style}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setMenuOpen(true);
+      }}
+      onPointerDown={startPress}
+      onPointerUp={cancelPress}
+      onPointerLeave={cancelPress}
     >
+      {sortable && (
+        <button
+          type="button"
+          className="drag-handle"
+          aria-label="Drag to reorder"
+          title="Drag to reorder"
+          style={{ touchAction: 'none' }}
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical size={15} />
+        </button>
+      )}
+
       {item.kind === 'task' ? (
         <button
           type="button"
           className={`check${done ? ' checked' : ''}`}
-          onClick={toggleStatus}
-          aria-label={done ? 'Mark as not done' : 'Mark as done'}
+          onClick={cycleStatus}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            setMenuOpen(true);
+          }}
+          aria-label={`Status: ${item.status}. Click to cycle.`}
           aria-pressed={done}
+          aria-haspopup="menu"
         >
           <Check size={13} strokeWidth={3} />
         </button>
       ) : (
-        <span className={`kind-icon ${item.kind}`} aria-hidden="true">
+        <button
+          type="button"
+          className="kind-button-row"
+          onClick={cycleStatus}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            setMenuOpen(true);
+          }}
+          aria-label={`Status: ${item.status}. Click to cycle.`}
+          aria-haspopup="menu"
+        >
           <KindIcon size={16} />
-        </span>
+        </button>
       )}
 
       <div className="row-body">
@@ -117,6 +239,23 @@ export function ItemRow({ item, projects, index }: ItemRowProps) {
           <Trash2 size={15} />
         </button>
       </div>
+
+      {menuOpen && (
+        <div className="status-menu" role="menu" aria-label="Set status">
+          {statusOrder.map((status) => (
+            <button
+              key={status}
+              type="button"
+              role="menuitemradio"
+              aria-checked={item.status === status}
+              className={item.status === status ? 'selected' : ''}
+              onClick={() => setStatus(status)}
+            >
+              {status}
+            </button>
+          ))}
+        </div>
+      )}
     </li>
   );
 }

@@ -112,6 +112,44 @@ describe('event log and projection', () => {
     expect(getItem(db, ids[0]!)?.deletedAt).toBeTruthy();
   });
 
+  it('restores status and order from generated undo metadata', () => {
+    const project = createProject(db, { name: 'Epsilon', slug: 'epsilon' });
+    setOrderMode(db, project.id, 'manual');
+
+    const [a, b, c] = ['A', 'B', 'C'].map((title) => {
+      const itemId = randomUUID();
+      appendEvent(db, {
+        type: 'item.add',
+        projectId: project.id,
+        payload: { itemId, kind: 'task', title },
+      });
+      return itemId;
+    });
+
+    const ordered = () =>
+      listItems(db, { projectId: project.id, orderMode: 'manual' }).map((item) => item.title);
+
+    appendEvent(db, {
+      type: 'item.reorder',
+      projectId: project.id,
+      payload: { itemId: c!, beforeId: a!, afterId: b! },
+    });
+    expect(ordered()).toEqual(['A', 'C', 'B']);
+
+    expect(undoLast(db, project.id)).not.toBeNull();
+    expect(ordered()).toEqual(['A', 'B', 'C']);
+
+    appendEvent(db, {
+      type: 'item.status',
+      projectId: project.id,
+      payload: { itemId: a!, status: 'doing', title: 'A' },
+    });
+    expect(getItem(db, a!)?.status).toBe('doing');
+
+    expect(undoLast(db, project.id)).not.toBeNull();
+    expect(getItem(db, a!)?.status).toBe('open');
+  });
+
   it('finds completed work in a date range and surfaces stale items', () => {
     const project = createProject(db, { name: 'Delta', slug: 'delta' });
     const itemId = randomUUID();

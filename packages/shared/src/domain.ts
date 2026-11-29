@@ -119,6 +119,7 @@ export type ProjectInput = z.infer<typeof projectInputSchema>;
 export const projectPatchSchema = z.object({
   name: z.string().min(1).optional(),
   description: z.string().nullable().optional(),
+  orderMode: orderModeSchema.optional(),
 });
 export type ProjectPatch = z.infer<typeof projectPatchSchema>;
 

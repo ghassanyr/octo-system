@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { Search, Undo2 } from 'lucide-react';
 import { Composer } from '../components/Composer';
+import type { StreamFilter } from '../components/FilterBar';
 import { Stream } from '../components/Stream';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
+import { useUndoShortcut } from '../lib/useUndo';
 
 export function InboxPage() {
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<StreamFilter>('all');
+  const undo = useUndoShortcut(null);
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const inbox = useQuery({ queryKey: keys.inbox, queryFn: api.inbox });
   const results = useQuery({
@@ -44,12 +48,26 @@ export function InboxPage() {
       <section className="stream-section">
         <div className="stream-heading">
           <h2>{searching ? 'Search results' : 'Recent entries'}</h2>
-          <span>{items?.length ?? 0} entries</span>
+          <div className="stream-actions">
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => undo.mutate()}
+              disabled={undo.isPending}
+              title="Undo last action (Ctrl+Z)"
+            >
+              <Undo2 size={14} />
+              Undo
+            </button>
+            <span>{items?.length ?? 0} entries</span>
+          </div>
         </div>
         <Stream
           items={items}
           projects={projects.data ?? []}
           isLoading={isLoading}
+          filter={filter}
+          onFilterChange={setFilter}
           emptyTitle={searching ? 'Nothing found' : 'Inbox zero'}
           emptyHint={
             searching ? 'Try a different word or clear the search.' : 'Add a thought above to get started.'

@@ -149,17 +149,15 @@ function inverseOf(event: EventRecord): EventInput | null {
     case 'item.restore':
       return { type: 'item.delete', projectId: event.projectId, payload: { itemId } };
     case 'item.status':
-      return event.payload.previousStatus
-        ? {
-            type: 'item.status',
-            projectId: event.projectId,
-            payload: {
-              itemId,
-              status: event.payload.previousStatus,
-              title: event.payload.title,
-            },
-          }
-        : null;
+      return {
+        type: 'item.status',
+        projectId: event.projectId,
+        payload: {
+          itemId,
+          status: event.payload.previousStatus ?? 'open',
+          title: event.payload.title,
+        },
+      };
     case 'item.reorder':
       return event.payload.previousRank
         ? {

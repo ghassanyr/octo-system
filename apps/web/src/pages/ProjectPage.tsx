@@ -1,11 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Check, Pencil, X } from 'lucide-react';
+import { Archive, Check, Pencil, RotateCcw, Undo2, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
+import type { OrderMode, Project } from '@octo/shared';
 import { Composer } from '../components/Composer';
+import type { StreamFilter } from '../components/FilterBar';
 import { Stream } from '../components/Stream';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
+import { useEvents } from '../lib/useEvents';
+import { useUndoShortcut } from '../lib/useUndo';
 
 export function ProjectPage() {
   const { projectId = '' } = useParams();
@@ -18,7 +22,9 @@ export function ProjectPage() {
     queryFn: () => api.projectItems(projectId),
     enabled: Boolean(project),
   });
-
+  const events = useEvents();
+  const undo = useUndoShortcut(projectId);
+  const [filter, setFilter] = useState<StreamFilter>('all');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
 
@@ -37,6 +43,43 @@ export function ProjectPage() {
       navigate('/');
     },
   });
+
+  const orderMode = useMutation({
+    mutationFn: (mode: OrderMode) => api.setOrderMode(projectId, mode),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.projects }),
+        queryClient.invalidateQueries({ queryKey: keys.projectItems(projectId) }),
+      ]);
+    },
+  });
+
+  function patchOrderMode(mode: OrderMode) {
+    queryClient.setQueryData<Project[]>(keys.projects, (list) =>
+      list?.map((entry) => (entry.id === projectId ? { ...entry, orderMode: mode } : entry)),
+    );
+  }
+
+  function handleReorder(itemId: string, beforeId: string | null, afterId: string | null) {
+    patchOrderMode('manual');
+    events.mutate(
+      {
+        type: 'item.reorder',
+        projectId,
+        payload: { itemId, beforeId, afterId },
+      },
+      {
+        onSuccess: () => {
+          void orderMode.mutateAsync('manual');
+        },
+      },
+    );
+  }
+
+  function resetOrder() {
+    patchOrderMode('chronological');
+    void orderMode.mutateAsync('chronological');
+  }
 
   function submitRename(event: FormEvent) {
     event.preventDefault();
@@ -101,13 +144,40 @@ export function ProjectPage() {
 
       <section className="stream-section">
         <div className="stream-heading">
-          <h2>Stream</h2>
-          <span>{items.data?.length ?? 0} entries</span>
+          <div className="stream-tools">
+            <h2>Stream</h2>
+            <span className="order-state">
+              {project?.orderMode === 'manual' ? 'Manual order' : 'Newest first'}
+            </span>
+          </div>
+          <div className="stream-actions">
+            {project?.orderMode === 'manual' && (
+              <button type="button" className="text-button" onClick={resetOrder}>
+                <RotateCcw size={14} />
+                Reset order
+              </button>
+            )}
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => undo.mutate()}
+              disabled={undo.isPending}
+              title="Undo last action (Ctrl+Z)"
+            >
+              <Undo2 size={14} />
+              Undo
+            </button>
+            <span>{items.data?.length ?? 0} entries</span>
+          </div>
         </div>
         <Stream
           items={items.data}
           projects={projects.data ?? []}
           isLoading={projects.isPending || items.isPending}
+          filter={filter}
+          onFilterChange={setFilter}
+          sortable
+          onReorder={handleReorder}
           emptyTitle="A fresh page"
           emptyHint="Add the first task, note, or link above."
         />

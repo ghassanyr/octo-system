@@ -63,4 +63,88 @@ describe('project and capture API', () => {
       await app.close();
     }
   });
+
+  it('persists order mode and undoes a status change', async () => {
+    const app = await buildApp({ dbPath: ':memory:' });
+
+    try {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        payload: { name: 'Order Test' },
+      });
+      const project = created.json<{ id: string }>();
+
+      const itemIds = ['A', 'B'].map((title) => {
+        const itemId = randomUUID();
+        return { itemId, title };
+      });
+
+      for (const { itemId, title } of itemIds) {
+        const response = await app.inject({
+          method: 'POST',
+          url: '/api/events',
+          payload: {
+            type: 'item.add',
+            projectId: project.id,
+            payload: { itemId, kind: 'task', title },
+          },
+        });
+        expect(response.statusCode).toBe(200);
+      }
+
+      const patched = await app.inject({
+        method: 'PATCH',
+        url: `/api/projects/${project.id}`,
+        payload: { orderMode: 'manual' },
+      });
+      expect(patched.json<{ orderMode: string }>().orderMode).toBe('manual');
+
+      const [a, b] = itemIds;
+      const reordered = await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.reorder',
+          projectId: project.id,
+          payload: { itemId: a!.itemId, beforeId: b!.itemId, afterId: null },
+        },
+      });
+      expect(reordered.statusCode).toBe(200);
+
+      const manual = await app.inject({
+        method: 'GET',
+        url: `/api/projects/${project.id}/items`,
+      });
+      expect(manual.json<{ title: string }[]>().map((item) => item.title)).toEqual(['B', 'A']);
+
+      const done = await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.status',
+          projectId: project.id,
+          payload: { itemId: b!.itemId, status: 'done', title: 'B' },
+        },
+      });
+      expect(done.statusCode).toBe(200);
+
+      const undone = await app.inject({
+        method: 'POST',
+        url: '/api/undo',
+        payload: { projectId: project.id },
+      });
+      expect(undone.statusCode).toBe(200);
+
+      const itemsAfter = await app.inject({
+        method: 'GET',
+        url: `/api/projects/${project.id}/items`,
+      });
+      expect(
+        itemsAfter.json<{ id: string; status: string }[]>().find((item) => item.id === b!.itemId),
+      ).toMatchObject({ status: 'open' });
+    } finally {
+      await app.close();
+    }
+  });
 });

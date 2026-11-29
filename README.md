@@ -4,7 +4,7 @@ A self-hosted, single-user project log. Multiple projects, one append-only strea
 
 ## Status
 
-Milestone M2 (projects and capture) is complete. You can create projects and capture tasks, notes, and links from the web app. The web UI is still dev-only; serving the built web app from the API is planned for M6.
+Milestone M3 (stream, status, reorder, undo) is complete. The stream has filters, status cycling, drag reordering, manual order, and undo. The web UI is still dev-only; serving the built web app from the API is planned for M6.
 
 ## Data
 

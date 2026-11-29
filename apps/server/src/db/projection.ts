@@ -4,23 +4,21 @@ import { eventRecordSchema, type EventInputData, type EventRecord } from '@octo/
 import type { Db } from './client.js';
 import { events, items } from './schema.js';
 
+function currentItem(db: Db, itemId: string): typeof items.$inferSelect | undefined {
+  return db.select().from(items).where(eq(items.id, itemId)).get();
+}
+
 function currentOf(db: Db, itemId: string): { projectId: string | null; rank: string } | null {
-  const row = db.select().from(items).where(eq(items.id, itemId)).get();
+  const row = currentItem(db, itemId);
   return row ? { projectId: row.projectId, rank: row.rank } : null;
 }
 
 function rankOf(db: Db, itemId: string): string | null {
-  const row = db.select({ rank: items.rank }).from(items).where(eq(items.id, itemId)).get();
-  return row?.rank ?? null;
+  return currentItem(db, itemId)?.rank ?? null;
 }
 
 function projectOf(db: Db, itemId: string): string | null {
-  const row = db
-    .select({ projectId: items.projectId })
-    .from(items)
-    .where(eq(items.id, itemId))
-    .get();
-  return row?.projectId ?? null;
+  return currentItem(db, itemId)?.projectId ?? null;
 }
 
 function rankForAppend(db: Db, projectId: string | null): string {
@@ -59,12 +57,55 @@ export function prepareInput(db: Db, input: EventInputData): EventInputData {
     };
   }
 
+  if (input.type === 'item.status') {
+    const previousStatus =
+      input.payload.previousStatus ?? currentItem(db, input.payload.itemId)?.status;
+    return {
+      ...input,
+      payload: {
+        ...input.payload,
+        ...(previousStatus ? { previousStatus } : {}),
+      },
+    };
+  }
+
   if (input.type === 'item.reorder') {
+    const previousRank = input.payload.previousRank ?? rankOf(db, input.payload.itemId);
     return {
       ...input,
       payload: {
         ...input.payload,
         rank: rankForReorder(db, input.payload, input.projectId ?? projectOf(db, input.payload.itemId)),
+        ...(previousRank ? { previousRank } : {}),
+      },
+    };
+  }
+
+  if (input.type === 'item.edit') {
+    const current = currentItem(db, input.payload.itemId);
+    if (!current || input.payload.previous !== undefined) return input;
+    return {
+      ...input,
+      payload: {
+        ...input.payload,
+        previous: {
+          title: current.title,
+          body: current.body,
+          url: current.url,
+          tags: current.tags,
+        },
+      },
+    };
+  }
+
+  if (input.type === 'item.snooze') {
+    const previousUpdatedAt =
+      input.payload.previousUpdatedAt ?? currentItem(db, input.payload.itemId)?.updatedAt;
+    return {
+      ...input,
+      payload: {
+        ...input.payload,
+        ...(previousUpdatedAt ? { previousUpdatedAt } : {}),
       },
     };
   }

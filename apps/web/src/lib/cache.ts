@@ -22,3 +22,29 @@ export function addItem(
   const targetKey = projectId === null ? keys.inbox : keys.projectItems(projectId);
   queryClient.setQueryData<Item[]>(targetKey, (items) => [item, ...(items ?? [])]);
 }
+
+export function reorderItem(
+  queryClient: QueryClient,
+  itemId: string,
+  beforeId: string | null,
+  afterId: string | null,
+  updatedAt: string,
+): void {
+  queryClient.setQueriesData<Item[]>({ predicate: isItemQuery }, (items) => {
+    if (!items?.some((item) => item.id === itemId)) return items;
+
+    const moving = items.find((item) => item.id === itemId)!;
+    const without = items.filter((item) => item.id !== itemId);
+    const anchor = afterId ?? beforeId;
+    const anchorIndex = anchor ? without.findIndex((item) => item.id === anchor) : -1;
+    const insertAt =
+      anchorIndex === -1
+        ? without.length
+        : anchor === afterId
+          ? anchorIndex
+          : anchorIndex + 1;
+
+    const moved: Item = { ...moving, updatedAt };
+    return [...without.slice(0, insertAt), moved, ...without.slice(insertAt)];
+  });
+}

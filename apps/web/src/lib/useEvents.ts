@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { EventInput, Item } from '@octo/shared';
 import { api } from './api';
-import { addItem, patchItem, removeItem } from './cache';
+import { addItem, patchItem, removeItem, reorderItem } from './cache';
 import { isItemQuery, keys } from './queries';
 
 function optimisticItem(input: Extract<EventInput, { type: 'item.add' }>): Item {
@@ -44,6 +44,15 @@ export function useEvents() {
             updatedAt: now,
             completedAt: input.payload.status === 'done' ? now : null,
           });
+          break;
+        case 'item.reorder':
+          reorderItem(
+            queryClient,
+            input.payload.itemId,
+            input.payload.beforeId ?? null,
+            input.payload.afterId ?? null,
+            now,
+          );
           break;
         case 'item.move':
           patchItem(queryClient, input.payload.itemId, {
