@@ -15,8 +15,8 @@ export function InboxPage() {
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const inbox = useQuery({ queryKey: keys.inbox, queryFn: api.inbox });
   const results = useQuery({
-    queryKey: ['search', search],
-    queryFn: () => api.search(search),
+    queryKey: keys.search(null, search.trim()),
+    queryFn: () => api.search(search.trim()),
     enabled: search.trim().length > 0,
   });
 

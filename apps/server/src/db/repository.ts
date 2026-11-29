@@ -38,6 +38,7 @@ export interface CreateProjectInput {
   slug: string;
   description?: string | null;
   id?: string;
+  createdAt?: string;
 }
 
 export function createProject(db: Db, input: CreateProjectInput): Project {
@@ -48,7 +49,7 @@ export function createProject(db: Db, input: CreateProjectInput): Project {
     description: input.description ?? null,
     status: 'active' as const,
     orderMode: 'chronological' as const,
-    createdAt: new Date().toISOString(),
+    createdAt: input.createdAt ?? new Date().toISOString(),
     archivedAt: null,
   };
   db.insert(projects).values(record).run();
@@ -113,7 +114,7 @@ function itemIdOf(input: EventInputData): string | null {
 export function appendEvent(
   db: Db,
   input: EventInput,
-  options: { isUndo?: boolean; undoneEventId?: string } = {},
+  options: { isUndo?: boolean; undoneEventId?: string; createdAt?: string } = {},
 ): EventRecord {
   const parsed = eventInputSchema.parse(input);
   const prepared = prepareInput(db, parsed);
@@ -124,7 +125,7 @@ export function appendEvent(
     itemId: itemIdOf(prepared),
     type: prepared.type,
     payload: prepared.payload,
-    createdAt: new Date().toISOString(),
+    createdAt: options.createdAt ?? new Date().toISOString(),
     isUndo: options.isUndo ?? false,
     undoneEventId: options.undoneEventId ?? null,
   });
@@ -303,7 +304,9 @@ export function searchItems(db: Db, query: string, projectId?: string | null): I
     : [];
 
   const byId = new Map([...direct, ...referenced].map((row) => [row.id, row]));
-  return [...byId.values()].map((row) => itemSchema.parse(row));
+  return [...byId.values()]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .map((row) => itemSchema.parse(row));
 }
 
 export interface DoneEntry {
@@ -316,7 +319,14 @@ export function getDoneEntries(db: Db, from: string, to: string): DoneEntry[] {
   return db
     .select()
     .from(events)
-    .where(and(gte(events.createdAt, from), lte(events.createdAt, to)))
+    .where(
+      and(
+        gte(events.createdAt, from),
+        lte(events.createdAt, to),
+        eq(events.isUndo, false),
+        isNull(events.undoneEventId),
+      ),
+    )
     .all()
     .flatMap((row) => {
       const event = eventRecordSchema.parse(row);

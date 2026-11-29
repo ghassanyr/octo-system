@@ -169,6 +169,9 @@ describe('event log and projection', () => {
       { title: 'Ship it' },
     ]);
 
+    expect(undoLast(db, project.id)).not.toBeNull();
+    expect(getDoneEntries(db, '2000-01-01T00:00:00.000Z', now)).toEqual([]);
+
     const staleId = randomUUID();
     appendEvent(db, {
       type: 'item.add',

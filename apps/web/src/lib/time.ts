@@ -14,9 +14,35 @@ export function relativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+export function startOfWeek(date: Date): Date {
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const mondayOffset = (start.getDay() + 6) % 7;
+  start.setDate(start.getDate() - mondayOffset);
+  return start;
+}
+
+export function formatWeek(start: Date): string {
+  return start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+
 export function weekLabel(iso: string): string {
-  const date = new Date(iso);
-  const day = (date.getUTCDay() + 6) % 7;
-  const monday = new Date(date.getTime() - day * 86_400_000);
-  return monday.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return formatWeek(startOfWeek(new Date(iso)));
+}
+
+export interface WeekRange {
+  from: string;
+  to: string;
+  label: string;
+}
+
+export function weekRange(date: Date, offset = 0): WeekRange {
+  const from = startOfWeek(date);
+  from.setDate(from.getDate() + offset * 7);
+  const to = new Date(from);
+  to.setDate(to.getDate() + 7);
+  return { from: from.toISOString(), to: to.toISOString(), label: formatWeek(from) };
+}
+
+export function weekOptions(count = 8, now = new Date()): WeekRange[] {
+  return Array.from({ length: count }, (_, index) => weekRange(now, -index));
 }

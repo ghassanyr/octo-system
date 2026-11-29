@@ -147,4 +147,54 @@ describe('project and capture API', () => {
       await app.close();
     }
   });
+
+  it('scopes search to one project when asked', async () => {
+    const app = await buildApp({ dbPath: ':memory:' });
+
+    try {
+      const projects: { id: string }[] = [];
+      for (const name of ['Atlas', 'Beacon']) {
+        const response = await app.inject({
+          method: 'POST',
+          url: '/api/projects',
+          payload: { name },
+        });
+        projects.push(response.json<{ id: string }>());
+      }
+
+      for (const [index, project] of projects.entries()) {
+        await app.inject({
+          method: 'POST',
+          url: '/api/events',
+          payload: {
+            type: 'item.add',
+            projectId: project.id,
+            payload: {
+              itemId: randomUUID(),
+              kind: 'task',
+              title: index === 0 ? 'Launch checklist' : 'Launch review',
+              tags: ['launch'],
+            },
+          },
+        });
+      }
+
+      const scoped = await app.inject({
+        method: 'GET',
+        url: `/api/search?q=launch&projectId=${projects[0]!.id}`,
+      });
+      expect(scoped.json<{ title: string }[]>()).toMatchObject([{ title: 'Launch checklist' }]);
+
+      const global = await app.inject({ method: 'GET', url: '/api/search?q=launch' });
+      expect(global.json<{ title: string }[]>()).toHaveLength(2);
+
+      const missing = await app.inject({
+        method: 'GET',
+        url: '/api/search?q=launch&projectId=unknown',
+      });
+      expect(missing.statusCode).toBe(404);
+    } finally {
+      await app.close();
+    }
+  });
 });

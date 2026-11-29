@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Check, Pencil, RotateCcw, Undo2, X } from 'lucide-react';
+import { Archive, Check, Pencil, RotateCcw, Search, Undo2, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { OrderMode, Project } from '@octo/shared';
 import { Composer } from '../components/Composer';
@@ -25,8 +25,18 @@ export function ProjectPage() {
   const events = useEvents();
   const undo = useUndoShortcut(projectId);
   const [filter, setFilter] = useState<StreamFilter>('all');
+  const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
+
+  const searching = search.trim().length > 0;
+  const results = useQuery({
+    queryKey: keys.search(projectId, search.trim()),
+    queryFn: () => api.search(search.trim(), projectId),
+    enabled: searching,
+  });
+  const visibleItems = searching ? results.data : items.data;
+  const isLoading = projects.isPending || (searching ? results.isPending : items.isPending);
 
   const rename = useMutation({
     mutationFn: (nextName: string) => api.renameProject(projectId, nextName),
@@ -167,19 +177,32 @@ export function ProjectPage() {
               <Undo2 size={14} />
               Undo
             </button>
-            <span>{items.data?.length ?? 0} entries</span>
+            <span>{visibleItems?.length ?? 0} entries</span>
           </div>
         </div>
+        <label className="search-field project-search">
+          <Search size={16} />
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search this project, including history"
+            aria-label="Search this project"
+          />
+        </label>
         <Stream
-          items={items.data}
+          items={visibleItems}
           projects={projects.data ?? []}
-          isLoading={projects.isPending || items.isPending}
+          isLoading={isLoading}
           filter={filter}
           onFilterChange={setFilter}
-          sortable
+          sortable={!searching}
           onReorder={handleReorder}
-          emptyTitle="A fresh page"
-          emptyHint="Add the first task, note, or link above."
+          emptyTitle={searching ? 'Nothing found here' : 'A fresh page'}
+          emptyHint={
+            searching
+              ? 'Try a different word or clear the search.'
+              : 'Add the first task, note, or link above.'
+          }
         />
       </section>
     </div>

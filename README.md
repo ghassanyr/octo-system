@@ -4,7 +4,7 @@ A self-hosted, single-user project log. Multiple projects, one append-only strea
 
 ## Status
 
-Milestone M3 (stream, status, reorder, undo) is complete. The stream has filters, status cycling, drag reordering, manual order, and undo. The web UI is still dev-only; serving the built web app from the API is planned for M6.
+Milestone M4 (review and search) is complete. Review groups finished work by week, the stale sweep can mark done/snooze/archive, and search works globally or within one project. The web UI is still dev-only; serving the built web app from the API is planned for M6.
 
 ## Data
 
@@ -24,6 +24,8 @@ pnpm dev
 - Web app: http://127.0.0.1:5173 (Vite falls back to the next free port if 5173 is in use)
 - API health check: http://127.0.0.1:3001/api/health
 - `/api` requests from the web app are proxied to the API by Vite.
+
+To load repeatable demo data for review and search, run `pnpm seed`. It adds two projects and ten entries with completion and stale timestamps relative to the current week; running it again skips entries that already exist.
 
 ## Checks
 

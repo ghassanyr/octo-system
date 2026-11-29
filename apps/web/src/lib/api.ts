@@ -6,6 +6,11 @@ export interface DigestEntry {
   completedAt: string;
 }
 
+export interface DigestRange {
+  from: string;
+  to: string;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, {
     ...init,
@@ -49,7 +54,11 @@ export const api = {
 
   inbox: () => request<Item[]>('/inbox'),
   projectItems: (projectId: string) => request<Item[]>(`/projects/${projectId}/items`),
-  search: (query: string) => request<Item[]>(`/search?q=${encodeURIComponent(query)}`),
+  search: (query: string, projectId?: string | null) => {
+    const params = new URLSearchParams({ q: query });
+    if (projectId) params.set('projectId', projectId);
+    return request<Item[]>(`/search?${params}`);
+  },
 
   appendEvent: (input: EventInput) =>
     request<EventRecord>('/events', {
@@ -63,6 +72,14 @@ export const api = {
       body: JSON.stringify({ projectId: projectId ?? null }),
     }),
 
-  digest: () => request<DigestEntry[]>('/review/digest'),
-  stale: () => request<Item[]>('/review/stale'),
+  digest: (range?: DigestRange) => {
+    const params = new URLSearchParams();
+    if (range) {
+      params.set('from', range.from);
+      params.set('to', range.to);
+    }
+    const query = params.size ? `?${params}` : '';
+    return request<DigestEntry[]>(`/review/digest${query}`);
+  },
+  stale: (days = 14) => request<Item[]>(`/review/stale?days=${days}`),
 };

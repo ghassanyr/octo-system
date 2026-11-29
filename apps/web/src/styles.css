@@ -352,6 +352,36 @@ h1 {
   outline: none;
 }
 
+.project-search {
+  width: 100%;
+  margin: 0 0 14px;
+}
+
+.week-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--row);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.week-select select {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  outline: none;
+}
+
+.week-select option {
+  background: var(--sidebar);
+  color: var(--text);
+}
+
 .quiet-button {
   display: inline-flex;
   align-items: center;
@@ -998,8 +1028,24 @@ a.row-title:hover {
   flex: 1;
 }
 
+.digest-week time,
 .stale-list time {
   display: block;
+}
+
+.stale-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.skeleton-list {
+  display: grid;
+  gap: 8px;
+}
+
+.skeleton-list .skeleton-row {
+  height: 46px;
 }
 
 .panel-empty,

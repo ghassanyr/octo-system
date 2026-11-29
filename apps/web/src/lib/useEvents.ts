@@ -69,6 +69,11 @@ export function useEvents() {
           patchItem(queryClient, input.payload.itemId, patch);
           break;
         }
+        case 'item.snooze':
+          patchItem(queryClient, input.payload.itemId, {
+            updatedAt: input.payload.at ?? now,
+          });
+          break;
         case 'item.delete':
           removeItem(queryClient, input.payload.itemId);
           break;

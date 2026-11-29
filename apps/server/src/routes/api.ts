@@ -88,10 +88,16 @@ export async function apiRoutes(app: FastifyInstance, options: ApiRouteOptions) 
     return listItems(db, { projectId: project.id, orderMode: project.orderMode });
   });
 
-  app.get('/api/search', async (request) => {
-    const query = request.query as { q?: string };
+  app.get('/api/search', async (request, reply) => {
+    const query = request.query as { q?: string; projectId?: string };
     if (!query.q?.trim()) return [];
-    return searchItems(db, query.q.trim());
+
+    const projectId = query.projectId?.trim() || undefined;
+    if (projectId && !getProject(db, projectId)) {
+      return reply.code(404).send({ error: 'Project not found' });
+    }
+
+    return searchItems(db, query.q.trim(), projectId);
   });
 
   app.post('/api/events', async (request, reply) => {
