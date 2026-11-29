@@ -109,7 +109,6 @@ export function Layout() {
           </div>
         </div>
 
-        <div className="sidebar-footer">Local-first. Your data stays yours.</div>
       </aside>
 
       <main className="main">
