@@ -3,7 +3,7 @@ import { buildApp } from '../app.js';
 
 describe('GET /api/health', () => {
   it('returns ok', async () => {
-    const app = await buildApp();
+    const app = await buildApp({ dbPath: ':memory:' });
     try {
       const response = await app.inject({ method: 'GET', url: '/api/health' });
       expect(response.statusCode).toBe(200);

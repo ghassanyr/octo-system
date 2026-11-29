@@ -21,6 +21,7 @@ export const eventTypeSchema = z.enum([
   'item.delete',
   'item.restore',
   'item.snooze',
+  'item.move',
   'undo',
 ]);
 export type EventType = z.infer<typeof eventTypeSchema>;

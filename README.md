@@ -4,7 +4,13 @@ A self-hosted, single-user project log. Multiple projects, one append-only strea
 
 ## Status
 
-Milestone M0 (scaffold) is in progress. The web UI is currently dev-only; serving the built web app from the API is planned for M6.
+Milestone M2 (projects and capture) is complete. You can create projects and capture tasks, notes, and links from the web app. The web UI is still dev-only; serving the built web app from the API is planned for M6.
+
+## Data
+
+All data lives in one SQLite file at `data/octo.db` (override with `DB_PATH`). Migrations run automatically on startup; generate new ones with `pnpm --filter @octo/server db:generate`.
+
+Back up and restore with `GET /api/export` and `POST /api/import` (both use an `application/zip` export). The zip contains a complete `snapshot.json`, the event log as JSONL, and a readable Markdown file per project.
 
 ## Development
 

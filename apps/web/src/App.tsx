@@ -1,45 +1,34 @@
-import { useEffect, useState } from 'react';
-import { healthResponseSchema, type HealthResponse } from '@octo/shared';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Layout } from './components/Layout';
+import { ArchivedPage } from './pages/ArchivedPage';
+import { InboxPage } from './pages/InboxPage';
+import { ProjectPage } from './pages/ProjectPage';
+import { ReviewPage } from './pages/ReviewPage';
 
-type Status =
-  | { state: 'loading' }
-  | { state: 'ready'; value: HealthResponse }
-  | { state: 'error'; message: string };
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 4_000,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 export function App() {
-  const [status, setStatus] = useState<Status>({ state: 'loading' });
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    fetch('/api/health', { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-        return healthResponseSchema.parse(await response.json());
-      })
-      .then((value) => setStatus({ state: 'ready', value }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setStatus({
-          state: 'error',
-          message: error instanceof Error ? error.message : 'Unknown error',
-        });
-      });
-
-    return () => controller.abort();
-  }, []);
-
   return (
-    <main className="shell">
-      <h1>Octo</h1>
-      <p className="muted">Project log — scaffold ready.</p>
-      <div className="status" role="status">
-        {status.state === 'loading' && <span>Checking server…</span>}
-        {status.state === 'ready' && (
-          <span>Server OK · uptime {status.value.uptime.toFixed(1)}s</span>
-        )}
-        {status.state === 'error' && <span>Server unavailable: {status.message}</span>}
-      </div>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<InboxPage />} />
+            <Route path="/p/:projectId" element={<ProjectPage />} />
+            <Route path="/review" element={<ReviewPage />} />
+            <Route path="/archived" element={<ArchivedPage />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }

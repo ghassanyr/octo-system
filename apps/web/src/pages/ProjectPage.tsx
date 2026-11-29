@@ -1,0 +1,117 @@
+import { useState, type FormEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Archive, Check, Pencil, X } from 'lucide-react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { Composer } from '../components/Composer';
+import { Stream } from '../components/Stream';
+import { api } from '../lib/api';
+import { keys } from '../lib/queries';
+
+export function ProjectPage() {
+  const { projectId = '' } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
+  const project = projects.data?.find((entry) => entry.id === projectId);
+  const items = useQuery({
+    queryKey: keys.projectItems(projectId),
+    queryFn: () => api.projectItems(projectId),
+    enabled: Boolean(project),
+  });
+
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+
+  const rename = useMutation({
+    mutationFn: (nextName: string) => api.renameProject(projectId, nextName),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: keys.projects });
+      setEditing(false);
+    },
+  });
+
+  const archive = useMutation({
+    mutationFn: () => api.archiveProject(projectId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: keys.projects });
+      navigate('/');
+    },
+  });
+
+  function submitRename(event: FormEvent) {
+    event.preventDefault();
+    if (name.trim()) rename.mutate(name.trim());
+  }
+
+  return (
+    <div className="page">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">Project</p>
+          {editing ? (
+            <form className="rename-form" onSubmit={submitRename}>
+              <input
+                autoFocus
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setEditing(false);
+                }}
+                aria-label="Project name"
+              />
+              <button type="submit" className="icon-button" aria-label="Save name" disabled={!name.trim()}>
+                <Check size={16} />
+              </button>
+              <button type="button" className="icon-button" onClick={() => setEditing(false)} aria-label="Cancel">
+                <X size={16} />
+              </button>
+            </form>
+          ) : (
+            <h1>
+              {project?.name ?? 'Project'}
+              <button
+                type="button"
+                className="icon-button ghost rename-trigger"
+                aria-label="Rename project"
+                onClick={() => {
+                  setName(project?.name ?? '');
+                  setEditing(true);
+                }}
+              >
+                <Pencil size={14} />
+              </button>
+            </h1>
+          )}
+          <p className="page-subtitle">
+            {project?.description ?? 'A running log of what is happening and what is done.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="quiet-button"
+          onClick={() => archive.mutate()}
+          disabled={archive.isPending}
+        >
+          <Archive size={15} />
+          Archive
+        </button>
+      </header>
+
+      <Composer projectId={projectId} projects={projects.data ?? []} />
+
+      <section className="stream-section">
+        <div className="stream-heading">
+          <h2>Stream</h2>
+          <span>{items.data?.length ?? 0} entries</span>
+        </div>
+        <Stream
+          items={items.data}
+          projects={projects.data ?? []}
+          isLoading={projects.isPending || items.isPending}
+          emptyTitle="A fresh page"
+          emptyHint="Add the first task, note, or link above."
+        />
+      </section>
+    </div>
+  );
+}

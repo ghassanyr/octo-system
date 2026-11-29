@@ -1,0 +1,122 @@
+import type { FastifyInstance } from 'fastify';
+import {
+  eventInputSchema,
+  projectInputSchema,
+  projectPatchSchema,
+  type EventInput,
+} from '@octo/shared';
+import type { Db } from '../db/client.js';
+import {
+  appendEvent,
+  archiveProject,
+  createProject,
+  getDoneEntries,
+  getProject,
+  getStaleItems,
+  listItems,
+  listProjects,
+  restoreProject,
+  searchItems,
+  undoLast,
+  updateProject,
+} from '../db/repository.js';
+
+interface ApiRouteOptions {
+  db: Db;
+}
+
+function slugify(name: string): string {
+  return (
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'project'
+  );
+}
+
+function uniqueSlug(db: Db, name: string): string {
+  const base = slugify(name);
+  let slug = base;
+  let suffix = 2;
+  while (listProjects(db).some((project) => project.slug === slug)) {
+    slug = `${base}-${suffix++}`;
+  }
+  return slug;
+}
+
+export async function apiRoutes(app: FastifyInstance, options: ApiRouteOptions) {
+  const { db } = options;
+
+  app.get('/api/projects', async () => listProjects(db));
+
+  app.post('/api/projects', async (request, reply) => {
+    const parsed = projectInputSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid project name' });
+    return createProject(db, {
+      name: parsed.data.name,
+      description: parsed.data.description ?? null,
+      slug: uniqueSlug(db, parsed.data.name),
+    });
+  });
+
+  app.patch('/api/projects/:id', async (request, reply) => {
+    const params = request.params as { id: string };
+    if (!getProject(db, params.id)) return reply.code(404).send({ error: 'Project not found' });
+    const parsed = projectPatchSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid project details' });
+    return updateProject(db, params.id, parsed.data);
+  });
+
+  app.post('/api/projects/:id/archive', async (request, reply) => {
+    const params = request.params as { id: string };
+    if (!getProject(db, params.id)) return reply.code(404).send({ error: 'Project not found' });
+    return archiveProject(db, params.id);
+  });
+
+  app.post('/api/projects/:id/restore', async (request, reply) => {
+    const params = request.params as { id: string };
+    if (!getProject(db, params.id)) return reply.code(404).send({ error: 'Project not found' });
+    return restoreProject(db, params.id);
+  });
+
+  app.get('/api/inbox', async () => listItems(db, { projectId: null }));
+
+  app.get('/api/projects/:id/items', async (request, reply) => {
+    const params = request.params as { id: string };
+    const project = getProject(db, params.id);
+    if (!project) return reply.code(404).send({ error: 'Project not found' });
+    return listItems(db, { projectId: project.id, orderMode: project.orderMode });
+  });
+
+  app.get('/api/search', async (request) => {
+    const query = request.query as { q?: string };
+    if (!query.q?.trim()) return [];
+    return searchItems(db, query.q.trim());
+  });
+
+  app.post('/api/events', async (request, reply) => {
+    const parsed = eventInputSchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'Invalid event', details: parsed.error.issues });
+    }
+    return appendEvent(db, parsed.data as EventInput);
+  });
+
+  app.post('/api/undo', async (request) => {
+    const body = (request.body ?? {}) as { projectId?: string | null };
+    return undoLast(db, body.projectId);
+  });
+
+  app.get('/api/review/digest', async (request) => {
+    const query = request.query as { from?: string; to?: string };
+    const to = query.to ?? new Date().toISOString();
+    const from = query.from ?? new Date(Date.now() - 7 * 86_400_000).toISOString();
+    return getDoneEntries(db, from, to);
+  });
+
+  app.get('/api/review/stale', async (request) => {
+    const query = request.query as { days?: string };
+    const days = Number(query.days ?? 14);
+    return getStaleItems(db, Number.isFinite(days) ? days : 14, new Date().toISOString());
+  });
+}
