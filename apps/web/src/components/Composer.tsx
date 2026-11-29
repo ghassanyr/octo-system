@@ -2,6 +2,7 @@ import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { EventInput, ItemKind, Project } from '@octo/shared';
 import { ArrowUp, Link2, ListChecks, StickyNote } from 'lucide-react';
 import { useEvents } from '../lib/useEvents';
+import { newId } from '../lib/uuid';
 
 interface ComposerProps {
   projectId: string | null;
@@ -57,7 +58,7 @@ export function Composer({ projectId, projects }: ComposerProps) {
       type: 'item.add',
       projectId: target,
       payload: {
-        itemId: crypto.randomUUID(),
+        itemId: newId(),
         kind: finalKind,
         title,
         tags,
