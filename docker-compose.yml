@@ -1,0 +1,16 @@
+services:
+  octo:
+    build: .
+    image: octo-system:local
+    ports:
+      - "3001:3001"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3001
+      DATA_DIR: ../../data
+    volumes:
+      - octo-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  octo-data:
