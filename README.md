@@ -31,27 +31,32 @@ Shortcuts: `/` focuses capture, `g i` opens Inbox, `g r` opens Review, `Esc` cle
 
 ## Running with PM2
 
-PM2 supervises the built API only; the web build is still served by Vite in development until M6.
+PM2 runs the built API and serves the built web app through Vite preview until M6 moves web serving into the API. Both processes are named `octo-system`, so one restart updates both.
 
-Build, then start the process from `ecosystem.config.cjs`:
+Build, then start them from `ecosystem.config.cjs`:
 
 ```sh
 pnpm build
 pm2 start ecosystem.config.cjs
 ```
 
-The process is named `octo-api`. After changing code, rebuild and restart it:
+Open:
+
+- Web app: http://<host>:5173
+- API health check: http://<host>:3001/api/health
+
+After changing code:
 
 ```sh
-pnpm build && pm2 restart octo-api
+pnpm build && pm2 restart octo-system
 ```
 
-`ecosystem.config.cjs` sets `HOST`, `PORT`, and `DB_PATH`; edit those values there for your machine. Useful commands:
+`ecosystem.config.cjs` binds both to `0.0.0.0`, sets the API `PORT` and `DB_PATH`, and proxies `/api` from the web preview to the API. Useful commands:
 
 ```sh
-pm2 logs octo-api
-pm2 stop octo-api
-pm2 delete octo-api
+pm2 logs octo-system
+pm2 stop octo-system
+pm2 delete octo-system
 ```
 
 To bring it back after a reboot, run `pm2 startup` once and follow its instructions, then run `pm2 save`.
