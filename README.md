@@ -29,6 +29,33 @@ To load repeatable demo data for review and search, run `pnpm seed`. It adds two
 
 Shortcuts: `/` focuses capture, `g i` opens Inbox, `g r` opens Review, `Esc` clears the composer, and `Ctrl+Z` (or `Cmd+Z`) undoes the last change in the current scope.
 
+## Running with PM2
+
+PM2 supervises the built API only; the web build is still served by Vite in development until M6.
+
+Build, then start the process from `ecosystem.config.cjs`:
+
+```sh
+pnpm build
+pm2 start ecosystem.config.cjs
+```
+
+The process is named `octo-api`. After changing code, rebuild and restart it:
+
+```sh
+pnpm build && pm2 restart octo-api
+```
+
+`ecosystem.config.cjs` sets `HOST`, `PORT`, and `DB_PATH`; edit those values there for your machine. Useful commands:
+
+```sh
+pm2 logs octo-api
+pm2 stop octo-api
+pm2 delete octo-api
+```
+
+To bring it back after a reboot, run `pm2 startup` once and follow its instructions, then run `pm2 save`.
+
 ## Checks
 
 ```sh

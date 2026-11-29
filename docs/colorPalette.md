@@ -1,7 +1,7 @@
 # Active palette
 
-- `#362F32` — canvas / background
-- `#221526` — sidebar, search bar, and deepest surfaces
+- `#221526` — canvas / background
+- `#362F32` — sidebar, search bar, and deepest surfaces
 - `#352431` — raised panels: composer, menus, toasts, review cards
 - `#483944` — entries (light plum)
 - `#5D4559` — primary accent: selected controls, done state, project dots, tags
