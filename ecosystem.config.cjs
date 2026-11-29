@@ -3,29 +3,25 @@ const path = require('node:path');
 const root = __dirname;
 const serverDir = path.join(root, 'apps/server');
 
+const env = {
+  NODE_ENV: 'production',
+  HOST: '0.0.0.0',
+  PORT: process.env.PORT ?? '3001',
+  DB_PATH: process.env.DB_PATH ?? path.join(root, 'data', 'octo.db'),
+  WEB_DIST_DIR: path.join(root, 'apps/web/dist'),
+};
+
+if (process.env.OCTO_PASSWORD) env.OCTO_PASSWORD = process.env.OCTO_PASSWORD;
+if (process.env.COOKIE_SECURE) env.COOKIE_SECURE = process.env.COOKIE_SECURE;
+if (process.env.COOKIE_SAME_SITE) env.COOKIE_SAME_SITE = process.env.COOKIE_SAME_SITE;
+
 module.exports = {
   apps: [
     {
       name: 'octo-system',
       cwd: serverDir,
       script: './dist/index.js',
-      env: {
-        NODE_ENV: 'production',
-        HOST: '0.0.0.0',
-        PORT: '3001',
-        DB_PATH: path.join(root, 'data', 'octo.db'),
-      },
-      autorestart: true,
-    },
-    {
-      name: 'octo-system',
-      cwd: root,
-      script: 'pnpm',
-      args: '--filter @octo/web preview',
-      interpreter: 'none',
-      env: {
-        NODE_ENV: 'production',
-      },
+      env,
       autorestart: true,
     },
   ],

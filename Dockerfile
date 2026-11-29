@@ -14,7 +14,7 @@ RUN corepack enable && corepack prepare pnpm@10.26.2 --activate
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3001
-ENV DATA_DIR=../../data
+ENV DB_PATH=/app/data/octo.db
 WORKDIR /app/apps/server
 COPY --from=build /app ./
 VOLUME ["/app/data"]

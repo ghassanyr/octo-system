@@ -20,6 +20,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
 
+  if (response.status === 401 && typeof window !== 'undefined') {
+    window.location.assign('/login');
+    throw new Error('Session expired');
+  }
+
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { error?: string };
     throw new Error(body.error ?? `Request failed (${response.status})`);

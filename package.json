@@ -13,7 +13,9 @@
     "start": "pnpm --filter @octo/server start",
     "seed": "pnpm --filter @octo/server seed",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "backup": "node scripts/backup.mjs",
+    "restore": "node scripts/restore.mjs"
   },
   "devDependencies": {
     "pm2": "^7.1.2",

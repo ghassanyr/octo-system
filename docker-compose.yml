@@ -7,7 +7,10 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 3001
-      DATA_DIR: ../../data
+      DB_PATH: /app/data/octo.db
+      OCTO_PASSWORD: ${OCTO_PASSWORD:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
     volumes:
       - octo-data:/app/data
     restart: unless-stopped

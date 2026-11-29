@@ -12,6 +12,9 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/static": "^11.0.0",
     "@octo/shared": "workspace:*",
     "adm-zip": "^0.6.1",
     "better-sqlite3": "^13.2.0",
