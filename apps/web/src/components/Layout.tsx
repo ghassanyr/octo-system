@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, CalendarCheck2, Inbox, Layers3, Plus } from 'lucide-react';
+import { Archive, CalendarCheck2, Inbox, Plus } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
@@ -34,9 +34,7 @@ export function Layout() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark">
-            <Layers3 size={18} strokeWidth={2.2} />
-          </span>
+          <img className="brand-logo" src="/logo.png" alt="" />
           <span>Octo</span>
           <span className="brand-sub">project log</span>
         </div>

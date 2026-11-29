@@ -1,22 +1,22 @@
 :root {
-  --navy: #071b2b;
-  --teal: #167d8d;
-  --cyan: #b9e4e8;
-  --gray: #eeeeee;
+  --deep: #364a6a;
+  --green: #77aa56;
+  --light: #fbf6f6;
+  --dim: #d3dae2;
 
-  --canvas: var(--navy);
-  --sidebar: #0a2236;
-  --surface: #125f6c;
-  --surface-strong: var(--teal);
-  --row: #102a3b;
+  --canvas: #2b3b56;
+  --sidebar: #31445f;
+  --surface: #405673;
+  --surface-strong: var(--green);
+  --row: #3a4f6b;
 
-  --line: rgba(185, 228, 232, 0.16);
-  --text: var(--gray);
-  --muted: rgba(238, 238, 238, 0.68);
-  --accent: var(--cyan);
-  --accent-hover: #d4f0f3;
-  --on-accent: var(--navy);
-  --highlight: var(--cyan);
+  --line: rgba(211, 218, 226, 0.18);
+  --text: var(--light);
+  --muted: rgba(211, 218, 226, 0.74);
+  --accent: var(--green);
+  --accent-hover: #8fc46b;
+  --on-accent: #203047;
+  --highlight: var(--green);
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --fast: 140ms;
@@ -51,7 +51,7 @@ select {
 }
 
 input::placeholder {
-  color: rgba(238, 238, 238, 0.46);
+  color: rgba(251, 246, 246, 0.46);
 }
 
 button {
@@ -105,14 +105,12 @@ button:disabled {
   letter-spacing: -0.02em;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
+.brand-logo {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: var(--on-accent);
+  flex: 0 0 auto;
+  border-radius: 8px;
+  object-fit: contain;
 }
 
 .brand-sub {
@@ -145,7 +143,7 @@ button:disabled {
 }
 
 .nav-link:hover {
-  background: rgba(185, 228, 232, 0.12);
+  background: rgba(211, 218, 226, 0.12);
   color: var(--text);
 }
 
@@ -156,7 +154,7 @@ button:disabled {
 }
 
 .nav-link.active .nav-count {
-  color: rgba(7, 27, 43, 0.7);
+  color: rgba(32, 48, 71, 0.72);
 }
 
 .nav-count {
@@ -184,7 +182,7 @@ button:disabled {
   height: 28px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(238, 238, 238, 0.04);
+  background: rgba(251, 246, 246, 0.04);
   color: var(--text);
 }
 
@@ -342,7 +340,7 @@ h1 {
 
 .search-field:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(185, 228, 232, 0.22);
+  box-shadow: 0 0 0 3px rgba(119, 170, 86, 0.3);
 }
 
 .search-field input {
@@ -361,7 +359,7 @@ h1 {
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: rgba(238, 238, 238, 0.04);
+  background: rgba(251, 246, 246, 0.04);
   font-size: 0.84rem;
   color: var(--muted);
 }
@@ -420,7 +418,7 @@ h1:hover .rename-trigger,
 }
 
 .kind-button:hover {
-  background: rgba(238, 238, 238, 0.1);
+  background: rgba(251, 246, 246, 0.1);
   color: var(--text);
 }
 
@@ -445,7 +443,7 @@ h1:hover .rename-trigger,
 
 .composer-field:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(185, 228, 232, 0.22);
+  box-shadow: 0 0 0 3px rgba(119, 170, 86, 0.3);
 }
 
 .composer-field input {
@@ -481,7 +479,7 @@ h1:hover .rename-trigger,
 .composer-hint {
   margin: 8px 4px 0;
   font-size: 0.72rem;
-  color: rgba(238, 238, 238, 0.72);
+  color: rgba(251, 246, 246, 0.72);
 }
 
 .composer-hint code {
@@ -548,7 +546,7 @@ h1:hover .rename-trigger,
 }
 
 .text-button:hover:not(:disabled) {
-  background: rgba(22, 125, 141, 0.28);
+  background: rgba(119, 170, 86, 0.28);
   color: var(--text);
 }
 
@@ -567,13 +565,13 @@ h1:hover .rename-trigger,
   padding: 5px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(238, 238, 238, 0.04);
+  background: rgba(251, 246, 246, 0.04);
   font-size: 0.76rem;
   color: var(--muted);
 }
 
 .filter-chip:hover {
-  background: rgba(22, 125, 141, 0.24);
+  background: rgba(119, 170, 86, 0.24);
   color: var(--text);
 }
 
@@ -659,7 +657,7 @@ h1:hover .rename-trigger,
 }
 
 .drag-handle:hover {
-  background: rgba(22, 125, 141, 0.28);
+  background: rgba(119, 170, 86, 0.28);
   color: var(--text);
 }
 
@@ -676,12 +674,12 @@ h1:hover .rename-trigger,
   margin-top: 2px;
   border: 0;
   border-radius: 6px;
-  background: rgba(22, 125, 141, 0.32);
+  background: rgba(119, 170, 86, 0.32);
   color: var(--highlight);
 }
 
 .kind-button-row:hover {
-  background: rgba(22, 125, 141, 0.52);
+  background: rgba(119, 170, 86, 0.52);
 }
 
 .status-menu {
@@ -712,7 +710,7 @@ h1:hover .rename-trigger,
 }
 
 .status-menu button:hover {
-  background: rgba(22, 125, 141, 0.32);
+  background: rgba(119, 170, 86, 0.32);
   color: var(--text);
 }
 
@@ -735,7 +733,7 @@ h1:hover .rename-trigger,
 
 .row:hover {
   background: var(--surface-strong);
-  border-color: rgba(22, 125, 141, 0.6);
+  border-color: rgba(119, 170, 86, 0.6);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
   transform: translateY(-1px);
 }
@@ -771,7 +769,7 @@ h1:hover .rename-trigger,
 }
 
 .check:hover {
-  box-shadow: 0 0 0 4px rgba(185, 228, 232, 0.2);
+  box-shadow: 0 0 0 4px rgba(119, 170, 86, 0.28);
 }
 
 .check.checked {
@@ -791,7 +789,7 @@ h1:hover .rename-trigger,
   flex: 0 0 auto;
   margin-top: 2px;
   border-radius: 6px;
-  background: rgba(22, 125, 141, 0.32);
+  background: rgba(119, 170, 86, 0.32);
   color: var(--highlight);
 }
 
@@ -838,9 +836,9 @@ a.row-title:hover {
 
 .tag {
   padding: 1px 7px;
-  border: 1px solid rgba(185, 228, 232, 0.18);
+  border: 1px solid rgba(211, 218, 226, 0.18);
   border-radius: 6px;
-  background: rgba(185, 228, 232, 0.12);
+  background: rgba(211, 218, 226, 0.12);
   color: var(--highlight);
   font-weight: 600;
 }
@@ -848,13 +846,13 @@ a.row-title:hover {
 .status-pill {
   padding: 1px 7px;
   border-radius: 6px;
-  background: rgba(22, 125, 141, 0.36);
+  background: rgba(119, 170, 86, 0.36);
   color: var(--text);
   text-transform: capitalize;
 }
 
 .status-pill.blocked {
-  background: rgba(7, 27, 43, 0.72);
+  background: rgba(43, 59, 86, 0.82);
   color: var(--text);
 }
 
@@ -894,7 +892,7 @@ a.row-title:hover {
 
 .empty-state {
   padding: 52px 24px;
-  border: 1px dashed rgba(185, 228, 232, 0.34);
+  border: 1px dashed rgba(211, 218, 226, 0.34);
   border-radius: 14px;
   text-align: center;
 }
@@ -993,7 +991,7 @@ a.row-title:hover {
 
 .panel li time {
   font-size: 0.74rem;
-  color: rgba(238, 238, 238, 0.74);
+  color: rgba(251, 246, 246, 0.74);
 }
 
 .panel li > div {
@@ -1008,7 +1006,7 @@ a.row-title:hover {
 .panel-hint {
   margin: 0;
   font-size: 0.85rem;
-  color: rgba(238, 238, 238, 0.74);
+  color: rgba(251, 246, 246, 0.74);
 }
 
 .archive-list li {
