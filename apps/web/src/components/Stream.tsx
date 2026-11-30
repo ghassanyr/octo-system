@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   closestCenter,
@@ -15,7 +16,7 @@ import {
 } from '@dnd-kit/sortable';
 import type { Item, Project } from '@octo/shared';
 import { FilterBar, type StreamFilter } from './FilterBar';
-import { ItemRow } from './ItemRow';
+import { ItemRow, ItemRowPreview } from './ItemRow';
 import { ErrorState } from './StateViews';
 
 interface StreamProps {
@@ -63,6 +64,7 @@ export function Stream({
   resetKey,
 }: StreamProps) {
   const [lingering, setLingering] = useState<Item[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const previousVisible = useRef<Map<string, Item> | null>(null);
   const timers = useRef<number[]>([]);
 
@@ -78,6 +80,7 @@ export function Stream({
 
   useEffect(() => {
     setLingering([]);
+    setActiveId(null);
     previousVisible.current = null;
   }, [filter, resetKey]);
 
@@ -119,6 +122,7 @@ export function Stream({
   }, [filtered, lingering]);
 
   const draggingEnabled = sortable && filter === 'all' && !isLoading;
+  const activeItem = activeId ? visible.find((item) => item.id === activeId) : undefined;
 
   function handleDragEnd(event: DragEndEvent) {
     if (!onReorder || !draggingEnabled) return;
@@ -200,7 +204,12 @@ export function Stream({
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
+          onDragStart={(event) => setActiveId(String(event.active.id))}
+          onDragCancel={() => setActiveId(null)}
+          onDragEnd={(event) => {
+            setActiveId(null);
+            handleDragEnd(event);
+          }}
         >
           <SortableContext
             items={visible.map((item) => item.id)}
@@ -208,6 +217,9 @@ export function Stream({
           >
             {rows}
           </SortableContext>
+          <DragOverlay dropAnimation={null}>
+            {activeItem ? <ItemRowPreview item={activeItem} /> : null}
+          </DragOverlay>
         </DndContext>
       ) : (
         rows

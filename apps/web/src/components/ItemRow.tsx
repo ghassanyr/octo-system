@@ -30,6 +30,51 @@ const kindIcons = {
 
 const statusOrder: ItemStatus[] = ['open', 'doing', 'blocked', 'done'];
 
+function RowMeta({ item }: { item: Item }) {
+  return (
+    <div className="row-meta">
+      {item.tags.map((tag) => (
+        <span key={tag} className="tag">
+          #{tag}
+        </span>
+      ))}
+      {item.status !== 'open' && item.status !== 'done' && (
+        <span className={`status-pill ${item.status}`}>{item.status}</span>
+      )}
+      <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
+    </div>
+  );
+}
+
+export function ItemRowPreview({ item }: { item: Item }) {
+  const KindIcon = kindIcons[item.kind];
+  const done = item.status === 'done';
+
+  return (
+    <div className={`row drag-preview${done ? ' is-done' : ''}`} aria-hidden="true">
+      <span className="drag-handle">
+        <GripVertical size={15} />
+      </span>
+      {item.kind === 'task' ? (
+        <span className={`check${done ? ' checked' : ''}`}>
+          <Check size={13} strokeWidth={3} />
+        </span>
+      ) : (
+        <span className="kind-button-row">
+          <KindIcon size={16} />
+        </span>
+      )}
+      <div className="row-body">
+        <span className="row-title">{item.title}</span>
+        {item.kind === 'note' && item.body && item.body !== item.title && (
+          <span className="row-note">{item.body}</span>
+        )}
+        <RowMeta item={item} />
+      </div>
+    </div>
+  );
+}
+
 export function ItemRow({
   item,
   projects,
@@ -130,9 +175,7 @@ export function ItemRow({
   const dndTransform = CSS.Transform.toString(transform);
   const style = {
     animationDelay: `${Math.min(index, 4) * 32}ms`,
-    transform: isDragging
-      ? `${dndTransform ?? ''} scale(1.02)`.trim()
-      : (dndTransform ?? undefined),
+    transform: isDragging ? undefined : (dndTransform ?? undefined),
     transition,
   };
 
@@ -208,17 +251,7 @@ export function ItemRow({
         {item.kind === 'note' && item.body && item.body !== item.title && (
           <span className="row-note">{item.body}</span>
         )}
-        <div className="row-meta">
-          {item.tags.map((tag) => (
-            <span key={tag} className="tag">
-              #{tag}
-            </span>
-          ))}
-          {item.status !== 'open' && item.status !== 'done' && (
-            <span className={`status-pill ${item.status}`}>{item.status}</span>
-          )}
-          <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
-        </div>
+        <RowMeta item={item} />
       </div>
 
       <div className="row-actions">

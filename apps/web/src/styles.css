@@ -703,11 +703,11 @@ h1:hover .rename-trigger,
 @keyframes row-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 6px;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    translate: 0 0;
   }
 }
 
@@ -730,8 +730,10 @@ h1:hover .rename-trigger,
 }
 
 .row.is-dragging {
-  z-index: 2;
-  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.32);
+  z-index: 1;
+  border-style: dashed;
+  background: rgba(var(--light-rgb), 0.035);
+  box-shadow: none;
 }
 
 .row.is-resolving {
@@ -850,6 +852,31 @@ h1:hover .rename-trigger,
 .row.is-done .row-title {
   text-decoration: line-through;
   text-decoration-color: var(--accent);
+}
+
+.row.is-dragging,
+.row.is-dragging.is-done {
+  opacity: 0.38;
+}
+
+.drag-preview,
+.drag-preview.is-done {
+  opacity: 1;
+}
+
+.drag-preview {
+  animation: none;
+  border-color: var(--highlight);
+  background: var(--row);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.44);
+  cursor: grabbing;
+  pointer-events: none;
+  transform: rotate(-1.25deg) scale(1.015);
+}
+
+.drag-preview .drag-handle {
+  background: rgba(var(--plum-soft-rgb), 0.28);
+  color: var(--text);
 }
 
 .check {
@@ -1613,6 +1640,7 @@ a.row-title:hover {
     animation-duration: var(--fast) !important;
     transition-duration: var(--fast) !important;
     scroll-behavior: auto !important;
+    translate: 0 0 !important;
   }
 
   button,
