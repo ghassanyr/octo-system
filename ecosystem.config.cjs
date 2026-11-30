@@ -11,6 +11,7 @@ const env = {
   WEB_DIST_DIR: path.join(root, 'apps/web/dist'),
 };
 
+if (process.env.OCTO_USERNAME) env.OCTO_USERNAME = process.env.OCTO_USERNAME;
 if (process.env.OCTO_PASSWORD) env.OCTO_PASSWORD = process.env.OCTO_PASSWORD;
 if (process.env.COOKIE_SECURE) env.COOKIE_SECURE = process.env.COOKIE_SECURE;
 if (process.env.COOKIE_SAME_SITE) env.COOKIE_SAME_SITE = process.env.COOKIE_SAME_SITE;

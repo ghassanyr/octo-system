@@ -3,7 +3,7 @@ import { buildApp } from '../app.js';
 
 describe('export and import endpoints', () => {
   it('exports a zip and imports it back', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       const exported = await app.inject({ method: 'GET', url: '/api/export' });

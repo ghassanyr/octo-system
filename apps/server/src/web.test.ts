@@ -10,7 +10,7 @@ describe('built web app', () => {
     writeFileSync(join(webDir, 'index.html'), '<html><body>Octo test shell</body></html>');
     writeFileSync(join(webDir, 'app.js'), 'console.log("ok");');
 
-    const app = await buildApp({ dbPath: ':memory:', webDir, password: '' });
+    const app = await buildApp({ dbPath: ':memory:', webDir, auth: false });
 
     try {
       const home = await app.inject({ method: 'GET', url: '/' });

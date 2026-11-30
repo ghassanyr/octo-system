@@ -11,10 +11,19 @@ import { configureWeb, defaultWebDir } from './web.js';
 export interface AppOptions {
   dbPath?: string;
   webDir?: string | null;
+  username?: string;
   password?: string;
+  auth?: boolean;
 }
 
 export async function buildApp(options: AppOptions = {}): Promise<FastifyInstance> {
+  const authEnabled = options.auth ?? true;
+  const username = options.username ?? process.env.OCTO_USERNAME ?? '';
+  const password = options.password ?? process.env.OCTO_PASSWORD ?? '';
+  if (authEnabled && (!username || !password)) {
+    throw new Error('OCTO_USERNAME and OCTO_PASSWORD must be set to start Octo');
+  }
+
   const handle = createDatabase(
     options.dbPath ?? process.env.DB_PATH ?? resolve(process.cwd(), '../../data/octo.db'),
   );
@@ -24,11 +33,14 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
     done(null, body);
   });
 
-  await configureAuth(app, {
-    password: options.password ?? process.env.OCTO_PASSWORD ?? '',
-    secure: process.env.COOKIE_SECURE === 'true',
-    sameSite: parseSameSite(process.env.COOKIE_SAME_SITE),
-  });
+  if (authEnabled) {
+    await configureAuth(app, {
+      username,
+      password,
+      secure: process.env.COOKIE_SECURE === 'true',
+      sameSite: parseSameSite(process.env.COOKIE_SAME_SITE),
+    });
+  }
 
   await app.register(healthRoutes);
   await app.register(apiRoutes, { db: handle.db });

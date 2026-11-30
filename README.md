@@ -4,7 +4,7 @@ A self-hosted, single-user project log. Multiple projects, one append-only strea
 
 ## Status
 
-Milestone M6 (harden and ship) is complete. The built web app is served by the API on one port, password auth is available, and backup/restore scripts are documented. Projects can be dragged into order in the sidebar, and each project has a menu for renaming, archiving, or deleting. Entries can be renamed inline and dragged into order in projects and in the Inbox. Top-level entries can hold one level of task sub-items, with inline add, rename, completion, and collapse. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`.
+Milestone M6 (harden and ship) is complete. The built web app is served by the API on one port, username and password login is always required, and backup/restore scripts are documented. Projects can be dragged into order in the sidebar, and each project has a menu for renaming, archiving, or deleting. Entries can be renamed inline and dragged into order in projects and in the Inbox. Top-level entries can hold one level of task sub-items, with inline add, rename, completion, and collapse. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`.
 
 ## Quick start with Docker
 
@@ -16,14 +16,15 @@ docker compose up -d --build
 
 Open http://localhost:3001. Data is stored in the `octo-data` volume at `/app/data/octo.db`.
 
-To require a password, create a `.env` file before starting:
+Create a `.env` file before starting. Login credentials are required:
 
 ```dotenv
-OCTO_PASSWORD=choose-a-password
+OCTO_USERNAME=blocksan
+OCTO_PASSWORD=pass12!@
 COOKIE_SECURE=false
 ```
 
-Set `COOKIE_SECURE=true` only when the app is reached over HTTPS. If `OCTO_PASSWORD` is unset, the app is open to anyone who can reach the port.
+Set `COOKIE_SECURE=true` only when the app is reached over HTTPS. The server refuses to start if `OCTO_USERNAME` or `OCTO_PASSWORD` is missing.
 
 ## Development
 
@@ -34,10 +35,12 @@ pnpm install
 pnpm dev
 ```
 
+The server reads `.env` from the current directory or the repository root, so place `OCTO_USERNAME` and `OCTO_PASSWORD` there before starting.
+
 - Web app: http://127.0.0.1:5173 (Vite falls back to the next free port if 5173 is in use)
 - API health check: http://127.0.0.1:3001/api/health
 - Built single-port app: `pnpm build && pnpm start`, then http://127.0.0.1:3001
-- `/api` requests from the Vite dev server are proxied to the API.
+- `/api` and `/login` requests from the Vite dev server are proxied to the API.
 
 To load repeatable demo data for review and search, run `pnpm seed`. It adds two projects and ten entries with completion and stale timestamps relative to the current week; running it again skips entries that already exist.
 
@@ -49,7 +52,8 @@ The API serves the built web app, so PM2 only needs one process.
 
 ```sh
 pnpm install --frozen-lockfile
-export OCTO_PASSWORD=choose-a-password
+export OCTO_USERNAME=blocksan
+export OCTO_PASSWORD=pass12!@
 pnpm build
 pm2 start ecosystem.config.cjs
 ```
@@ -60,7 +64,7 @@ Open http://<host>:3001. After changing code:
 pnpm build && pm2 restart octo-system
 ```
 
-`ecosystem.config.cjs` binds to `0.0.0.0`, sets `PORT` and `DB_PATH`, points the server at `apps/web/dist`, and passes through `OCTO_PASSWORD`, `COOKIE_SECURE`, and `COOKIE_SAME_SITE` from your shell. Useful commands:
+`ecosystem.config.cjs` binds to `0.0.0.0`, sets `PORT` and `DB_PATH`, points the server at `apps/web/dist`, and passes through `OCTO_USERNAME`, `OCTO_PASSWORD`, `COOKIE_SECURE`, and `COOKIE_SAME_SITE` from your shell. Useful commands:
 
 ```sh
 pm2 logs octo-system
@@ -72,11 +76,11 @@ To bring it back after a reboot, run `pm2 startup` once and follow its instructi
 
 ## Auth and cookies
 
-- `OCTO_PASSWORD` enables a single shared password. `/api/health` stays open for monitoring.
+- Login is always required. Every page except `/login` redirects to the login screen when there is no session, and every API route except `/api/health` returns `401`.
+- `OCTO_USERNAME` and `OCTO_PASSWORD` define the only account. There is no registration flow. The server refuses to start if either value is missing.
 - `COOKIE_SECURE=true` marks the session cookie as HTTPS-only. Use it behind a TLS reverse proxy.
 - `COOKIE_SAME_SITE` accepts `lax` (default), `strict`, or `none`.
-- The session cookie is `HttpOnly` and lasts 30 days. Changing the password invalidates existing sessions.
-- Without `OCTO_PASSWORD`, the server logs a warning and leaves the app open.
+- The session cookie is `HttpOnly`, persisted for 30 days, and survives server restarts. Changing the username or password invalidates existing sessions.
 
 Behind a reverse proxy, bind the app locally with `HOST=127.0.0.1` and enable secure cookies. Example Nginx location block:
 
@@ -107,10 +111,10 @@ YES=1 pnpm run restore backups/today.zip # non-interactive confirmation
 
 Use `pnpm run` explicitly because `pnpm backup` and `pnpm restore` are built-in pnpm commands.
 
-Point them at another machine with `OCTO_URL`, and supply the password for login with `OCTO_PASSWORD`:
+Point them at another machine with `OCTO_URL`, and supply the login credentials with `OCTO_USERNAME` and `OCTO_PASSWORD`:
 
 ```sh
-OCTO_URL=https://octo.example.com OCTO_PASSWORD=choose-a-password pnpm run backup
+OCTO_URL=https://octo.example.com OCTO_USERNAME=blocksan OCTO_PASSWORD=pass12!@ pnpm run backup
 ```
 
 ## Sub-items

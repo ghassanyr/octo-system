@@ -4,7 +4,7 @@ import { buildApp } from '../app.js';
 
 describe('project and capture API', () => {
   it('creates projects and captures all three entry kinds through events', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       const created = await app.inject({
@@ -65,7 +65,7 @@ describe('project and capture API', () => {
   });
 
   it('persists order mode and undoes a status change', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       const created = await app.inject({
@@ -149,7 +149,7 @@ describe('project and capture API', () => {
   });
 
   it('scopes search to one project when asked', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       const projects: { id: string }[] = [];
@@ -199,7 +199,7 @@ describe('project and capture API', () => {
   });
 
   it('renames an entry and undo restores the old title', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       const created = await app.inject({
@@ -244,7 +244,7 @@ describe('project and capture API', () => {
   });
 
   it('deletes a project without leaving it in lists or blocking its name', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       const created = await app.inject({
@@ -289,7 +289,7 @@ describe('project and capture API', () => {
   });
 
   it('reorders the project sidebar and keeps new projects at the end', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       for (const name of ['Atlas', 'Beacon', 'Cinder']) {
@@ -341,7 +341,7 @@ describe('project and capture API', () => {
   });
 
   it('reorders inbox entries and can reset to newest first', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       const initialOrder = await app.inject({ method: 'GET', url: '/api/inbox/order' });
@@ -409,7 +409,7 @@ describe('project and capture API', () => {
   });
 
   it('creates one level of task sub-items and keeps them with their parent', async () => {
-    const app = await buildApp({ dbPath: ':memory:' });
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
 
     try {
       const created = await app.inject({
