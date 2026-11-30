@@ -69,6 +69,7 @@ export const api = {
 
   archiveProject: (id: string) => request<Project>(`/projects/${id}/archive`, { method: 'POST' }),
   restoreProject: (id: string) => request<Project>(`/projects/${id}/restore`, { method: 'POST' }),
+  deleteProject: (id: string) => request<Project>(`/projects/${id}`, { method: 'DELETE' }),
 
   inbox: () => request<Item[]>('/inbox'),
   inboxOrder: () => request<OrderSetting>('/inbox/order'),

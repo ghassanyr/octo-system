@@ -19,7 +19,6 @@ export function useShortcuts() {
   useEffect(() => {
     function disarm() {
       chordArmed.current = false;
-      delete document.body.dataset.shortcut;
       if (chordTimer.current !== null) {
         window.clearTimeout(chordTimer.current);
         chordTimer.current = null;
@@ -28,7 +27,6 @@ export function useShortcuts() {
 
     function arm() {
       chordArmed.current = true;
-      document.body.dataset.shortcut = 'g';
       if (chordTimer.current !== null) window.clearTimeout(chordTimer.current);
       chordTimer.current = window.setTimeout(disarm, CHORD_TIMEOUT);
     }

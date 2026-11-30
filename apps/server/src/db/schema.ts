@@ -13,6 +13,7 @@ export const projects = sqliteTable('projects', {
     .default('chronological'),
   createdAt: text('created_at').notNull(),
   archivedAt: text('archived_at'),
+  deletedAt: text('deleted_at'),
 });
 
 export const items = sqliteTable(

@@ -13,6 +13,7 @@ import {
   appendEvent,
   archiveProject,
   createProject,
+  deleteProject,
   getDoneEntries,
   getProject,
   getStaleItems,
@@ -42,7 +43,7 @@ function uniqueSlug(db: Db, name: string): string {
   const base = slugify(name);
   let slug = base;
   let suffix = 2;
-  while (listProjects(db).some((project) => project.slug === slug)) {
+  while (listProjects(db, { includeDeleted: true }).some((project) => project.slug === slug)) {
     slug = `${base}-${suffix++}`;
   }
   return slug;
@@ -87,6 +88,13 @@ export async function apiRoutes(app: FastifyInstance, options: ApiRouteOptions) 
     const params = request.params as { id: string };
     if (!getProject(db, params.id)) return reply.code(404).send({ error: 'Project not found' });
     return restoreProject(db, params.id);
+  });
+
+  app.delete('/api/projects/:id', async (request, reply) => {
+    const params = request.params as { id: string };
+    const deleted = deleteProject(db, params.id);
+    if (!deleted) return reply.code(404).send({ error: 'Project not found' });
+    return deleted;
   });
 
   app.get('/api/inbox/order', async () => ({ orderMode: getInboxOrderMode(db) }));

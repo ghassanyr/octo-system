@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   DndContext,
@@ -18,7 +18,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical } from 'lucide-react';
+import { Archive, Check, GripVertical, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import type { Project } from '@octo/shared';
 
@@ -26,48 +26,181 @@ interface ProjectNavListProps {
   projects: Project[];
   onNavigate?: (() => void) | undefined;
   onReorder: (projectIds: string[]) => void;
+  onRename: (projectId: string, name: string) => void;
+  onArchive: (projectId: string) => void;
+  onDelete: (projectId: string) => void;
   disabled?: boolean;
 }
 
 interface ProjectNavItemProps {
   project: Project;
   onNavigate?: (() => void) | undefined;
+  onRename: (projectId: string, name: string) => void;
+  onArchive: (projectId: string) => void;
+  onDelete: (projectId: string) => void;
   sortable: boolean;
   disabled: boolean;
 }
 
-function ProjectNavItem({ project, onNavigate, sortable, disabled }: ProjectNavItemProps) {
+function ProjectNavItem({
+  project,
+  onNavigate,
+  onRename,
+  onArchive,
+  onDelete,
+  sortable,
+  disabled,
+}: ProjectNavItemProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(project.name);
+  const rowRef = useRef<HTMLDivElement | null>(null);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: project.id,
-    disabled: disabled || !sortable,
+    disabled: disabled || !sortable || editing || menuOpen,
   });
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function close(event: PointerEvent) {
+      if (!rowRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false);
+    }
+
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  function startRename() {
+    setMenuOpen(false);
+    setDraft(project.name);
+    setEditing(true);
+  }
+
+  function cancelRename() {
+    setEditing(false);
+    setDraft(project.name);
+  }
+
+  function submitRename(event: FormEvent) {
+    event.preventDefault();
+    const next = draft.trim();
+    setEditing(false);
+    if (next && next !== project.name) onRename(project.id, next);
+  }
 
   return (
     <div
-      ref={setNodeRef}
+      ref={(node) => {
+        rowRef.current = node;
+        setNodeRef(node);
+      }}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`project-nav-row${sortable ? ' is-sortable' : ''}${isDragging ? ' is-dragging' : ''}`}
+      className={`project-nav-row${sortable ? ' is-sortable' : ''}${isDragging ? ' is-dragging' : ''}${editing ? ' is-editing' : ''}`}
     >
-      <NavLink
-        to={`/p/${project.id}`}
-        onClick={onNavigate}
-        className={({ isActive }) => `nav-link project-link${isActive ? ' active' : ''}`}
-      >
-        <span className="project-dot" />
-        <span className="truncate">{project.name}</span>
-      </NavLink>
-      {sortable && (
-        <button
-          type="button"
-          className="sidebar-project-handle"
-          {...attributes}
-          {...listeners}
-          disabled={disabled}
-          aria-label={`Reorder ${project.name}`}
-          title={`Drag ${project.name} to reorder`}
-        >
-          <GripVertical size={13} />
-        </button>
+      {editing ? (
+        <form className="sidebar-rename" onSubmit={submitRename}>
+          <input
+            autoFocus
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                cancelRename();
+              }
+            }}
+            aria-label={`Rename ${project.name}`}
+          />
+          <button type="submit" className="icon-button" aria-label="Save name">
+            <Check size={13} />
+          </button>
+          <button
+            type="button"
+            className="icon-button ghost"
+            onClick={cancelRename}
+            aria-label="Cancel rename"
+          >
+            <X size={13} />
+          </button>
+        </form>
+      ) : (
+        <>
+          <NavLink
+            to={`/p/${project.id}`}
+            onClick={onNavigate}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              setMenuOpen(true);
+            }}
+            className={({ isActive }) => `nav-link project-link${isActive ? ' active' : ''}`}
+          >
+            <span className="project-dot" />
+            <span className="truncate">{project.name}</span>
+          </NavLink>
+          <button
+            type="button"
+            className="sidebar-project-menu-trigger"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={`Actions for ${project.name}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            title="Project actions"
+          >
+            <MoreVertical size={14} />
+          </button>
+          {sortable && (
+            <button
+              type="button"
+              className="sidebar-project-handle"
+              {...attributes}
+              {...listeners}
+              disabled={disabled}
+              aria-label={`Reorder ${project.name}`}
+              title={`Drag ${project.name} to reorder`}
+            >
+              <GripVertical size={13} />
+            </button>
+          )}
+          {menuOpen && (
+            <div className="project-menu" role="menu" aria-label={`${project.name} actions`}>
+              <button type="button" role="menuitem" onClick={startRename}>
+                <Pencil size={13} />
+                Rename
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onArchive(project.id);
+                }}
+              >
+                <Archive size={13} />
+                Archive
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="danger"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDelete(project.id);
+                }}
+              >
+                <Trash2 size={13} />
+                Delete
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -91,6 +224,9 @@ export function ProjectNavList({
   projects,
   onNavigate,
   onReorder,
+  onRename,
+  onArchive,
+  onDelete,
   disabled = false,
 }: ProjectNavListProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -147,6 +283,9 @@ export function ProjectNavList({
             key={project.id}
             project={project}
             onNavigate={onNavigate}
+            onRename={onRename}
+            onArchive={onArchive}
+            onDelete={onDelete}
             sortable={sortable}
             disabled={disabled}
           />

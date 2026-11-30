@@ -4,7 +4,7 @@ A self-hosted, single-user project log. Multiple projects, one append-only strea
 
 ## Status
 
-Milestone M6 (harden and ship) is complete. The built web app is served by the API on one port, password auth is available, and backup/restore scripts are documented. Projects can be dragged into order in the sidebar, and entries can be dragged into order in projects and in the Inbox. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`.
+Milestone M6 (harden and ship) is complete. The built web app is served by the API on one port, password auth is available, and backup/restore scripts are documented. Projects can be dragged into order in the sidebar, and each project has a menu for renaming, archiving, or deleting. Entries can be renamed inline and dragged into order in projects and in the Inbox. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`.
 
 ## Quick start with Docker
 

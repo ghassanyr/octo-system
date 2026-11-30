@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { Item, ItemStatus, Project } from '@octo/shared';
@@ -8,8 +14,10 @@ import {
   GripVertical,
   Link2,
   ListChecks,
+  Pencil,
   StickyNote,
   Trash2,
+  X,
 } from 'lucide-react';
 import { relativeTime } from '../lib/time';
 import { useEvents } from '../lib/useEvents';
@@ -84,8 +92,11 @@ export function ItemRow({
 }: ItemRowProps) {
   const events = useEvents();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(item.title);
   const rowRef = useRef<HTMLLIElement | null>(null);
   const pressTimer = useRef<number | null>(null);
+  const cancelRename = useRef(false);
   const KindIcon = kindIcons[item.kind];
   const done = item.status === 'done';
 
@@ -159,9 +170,37 @@ export function ItemRow({
     });
   }
 
+  function startRename() {
+    cancelRename.current = false;
+    setDraft(item.title);
+    setEditing(true);
+  }
+
+  function saveRename() {
+    const next = draft.trim();
+    setEditing(false);
+    if (!next || next === item.title) return;
+
+    events.mutate({
+      type: 'item.edit',
+      projectId: item.projectId,
+      payload: { itemId: item.id, title: next },
+    });
+  }
+
+  function submitRename(event: FormEvent) {
+    event.preventDefault();
+    saveRename();
+  }
+
+  function cancelEdit() {
+    cancelRename.current = true;
+    setEditing(false);
+  }
+
   function startPress(event: ReactPointerEvent<HTMLLIElement>) {
     const target = event.target as HTMLElement;
-    if (target.closest('button, a, select, .drag-handle')) return;
+    if (target.closest('button, a, select, input, textarea, .drag-handle')) return;
     pressTimer.current = window.setTimeout(() => setMenuOpen(true), 550);
   }
 
@@ -185,6 +224,7 @@ export function ItemRow({
       className={`row${done ? ' is-done' : ''}${isDragging ? ' is-dragging' : ''}${resolving ? ' is-resolving' : ''}`}
       style={style}
       onContextMenu={(event) => {
+        if (editing) return;
         event.preventDefault();
         setMenuOpen(true);
       }}
@@ -239,8 +279,42 @@ export function ItemRow({
         </button>
       )}
 
-      <div className="row-body">
-        {item.kind === 'link' && item.url ? (
+      <div className={`row-body${editing ? ' is-editing' : ''}`}>
+        {editing ? (
+          <form className="row-rename" onSubmit={submitRename}>
+            <input
+              autoFocus
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  cancelEdit();
+                }
+              }}
+              onBlur={(event) => {
+                if (event.currentTarget.form?.contains(event.relatedTarget as Node)) return;
+                if (cancelRename.current) {
+                  cancelRename.current = false;
+                  return;
+                }
+                saveRename();
+              }}
+              aria-label="Entry title"
+            />
+            <button type="submit" className="icon-button ghost" aria-label="Save entry title">
+              <Check size={14} />
+            </button>
+            <button
+              type="button"
+              className="icon-button ghost"
+              onClick={cancelEdit}
+              aria-label="Cancel rename"
+            >
+              <X size={14} />
+            </button>
+          </form>
+        ) : item.kind === 'link' && item.url ? (
           <a className="row-title" href={item.url} target="_blank" rel="noreferrer">
             {item.title}
             <ExternalLink size={13} className="external-icon" />
@@ -248,7 +322,7 @@ export function ItemRow({
         ) : (
           <span className="row-title">{item.title}</span>
         )}
-        {item.kind === 'note' && item.body && item.body !== item.title && (
+        {!editing && item.kind === 'note' && item.body && item.body !== item.title && (
           <span className="row-note">{item.body}</span>
         )}
         <RowMeta item={item} />
@@ -271,6 +345,15 @@ export function ItemRow({
               </option>
             ))}
         </select>
+        <button
+          type="button"
+          className="icon-button ghost"
+          onClick={startRename}
+          aria-label="Rename entry"
+          title="Rename entry"
+        >
+          <Pencil size={15} />
+        </button>
         <button type="button" className="icon-button ghost" onClick={remove} aria-label="Delete entry">
           <Trash2 size={15} />
         </button>

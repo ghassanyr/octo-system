@@ -57,15 +57,15 @@ export function createProject(db: Db, input: CreateProjectInput): Project {
     orderMode: 'chronological' as const,
     createdAt: input.createdAt ?? new Date().toISOString(),
     archivedAt: null,
+    deletedAt: null,
   };
   db.insert(projects).values(record).run();
   return projectSchema.parse(record);
 }
 
-export function listProjects(db: Db): Project[] {
-  const rows = db
-    .select()
-    .from(projects)
+export function listProjects(db: Db, options: { includeDeleted?: boolean } = {}): Project[] {
+  const query = db.select().from(projects);
+  const rows = (options.includeDeleted ? query : query.where(isNull(projects.deletedAt)))
     .orderBy(asc(projects.createdAt))
     .all()
     .map((row) => projectSchema.parse(row));
@@ -98,12 +98,20 @@ export function reorderProjects(db: Db, projectIds: string[]): Project[] {
 }
 
 export function getProject(db: Db, id: string): Project | null {
-  const row = db.select().from(projects).where(eq(projects.id, id)).get();
+  const row = db
+    .select()
+    .from(projects)
+    .where(and(eq(projects.id, id), isNull(projects.deletedAt)))
+    .get();
   return row ? projectSchema.parse(row) : null;
 }
 
 export function getProjectBySlug(db: Db, slug: string): Project | null {
-  const row = db.select().from(projects).where(eq(projects.slug, slug)).get();
+  const row = db
+    .select()
+    .from(projects)
+    .where(and(eq(projects.slug, slug), isNull(projects.deletedAt)))
+    .get();
   return row ? projectSchema.parse(row) : null;
 }
 
@@ -132,6 +140,20 @@ export function archiveProject(db: Db, projectId: string): Project {
     .where(eq(projects.id, projectId))
     .run();
   return getProject(db, projectId)!;
+}
+
+export function deleteProject(db: Db, projectId: string): Project | null {
+  const project = getProject(db, projectId);
+  if (!project) return null;
+
+  const at = new Date().toISOString();
+  const archivedAt = project.archivedAt ?? at;
+  db.update(projects)
+    .set({ status: 'archived', archivedAt, deletedAt: at })
+    .where(eq(projects.id, projectId))
+    .run();
+
+  return projectSchema.parse({ ...project, status: 'archived', archivedAt, deletedAt: at });
 }
 
 function itemIdOf(input: EventInputData): string | null {

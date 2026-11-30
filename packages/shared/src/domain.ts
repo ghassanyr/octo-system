@@ -25,6 +25,7 @@ export const projectSchema = z.object({
   orderMode: orderModeSchema,
   createdAt: isoDateSchema,
   archivedAt: isoDateSchema.nullable(),
+  deletedAt: isoDateSchema.nullable().default(null),
 });
 export type Project = z.infer<typeof projectSchema>;
 

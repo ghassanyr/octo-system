@@ -57,7 +57,7 @@ function itemIdOf(input: EventInput): string {
 
 export function seedDemo(db: Db, now = new Date()): SeedSummary {
   let projectsCreated = 0;
-  const existingProjects = listProjects(db);
+  const existingProjects = listProjects(db, { includeDeleted: true });
 
   for (const project of demoProjects) {
     if (existingProjects.some((entry) => entry.slug === project.slug)) continue;

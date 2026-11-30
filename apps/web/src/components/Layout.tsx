@@ -75,9 +75,106 @@ export function Layout() {
     },
   });
 
+  const currentProjectId = location.pathname.match(/^\/p\/([^/]+)/)?.[1] ?? null;
+
+  const renameProject = useMutation({
+    mutationFn: ({ id, name }: { id: string; name: string }) => api.renameProject(id, name),
+    onMutate: async ({ id, name }) => {
+      await queryClient.cancelQueries({ queryKey: keys.projects });
+      const previous = queryClient.getQueryData<Project[]>(keys.projects);
+      queryClient.setQueryData<Project[]>(keys.projects, (list) =>
+        list?.map((project) => (project.id === id ? { ...project, name } : project)),
+      );
+      return { previous };
+    },
+    onSuccess: (updated) => {
+      toast.push({ title: `${updated.name} saved` });
+      queryClient.setQueryData<Project[]>(keys.projects, (list) =>
+        list?.map((project) => (project.id === updated.id ? updated : project)),
+      );
+    },
+    onError: (error, _variables, context) => {
+      if (context?.previous) queryClient.setQueryData(keys.projects, context.previous);
+      toast.push({
+        title: 'Could not rename project',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
+    },
+  });
+
+  const archiveProject = useMutation({
+    mutationFn: (id: string) => api.archiveProject(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: keys.projects });
+      if (currentProjectId === id) navigate('/');
+      const previous = queryClient.getQueryData<Project[]>(keys.projects);
+      queryClient.setQueryData<Project[]>(keys.projects, (list) =>
+        list?.map((project) =>
+          project.id === id ? { ...project, status: 'archived' as const } : project,
+        ),
+      );
+      return { previous };
+    },
+    onSuccess: (archived) => {
+      toast.push({ title: `${archived.name} archived` });
+      if (currentProjectId === archived.id) navigate('/');
+      void queryClient.invalidateQueries({ queryKey: keys.projects });
+    },
+    onError: (error, _id, context) => {
+      if (context?.previous) queryClient.setQueryData(keys.projects, context.previous);
+      toast.push({
+        title: 'Could not archive project',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
+    },
+  });
+
+  const deleteProject = useMutation({
+    mutationFn: (id: string) => api.deleteProject(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: keys.projects });
+      if (currentProjectId === id) navigate('/');
+      const previous = queryClient.getQueryData<Project[]>(keys.projects);
+      queryClient.setQueryData<Project[]>(keys.projects, (list) =>
+        list?.filter((project) => project.id !== id),
+      );
+      return { previous };
+    },
+    onSuccess: (deleted) => {
+      toast.push({ title: `${deleted.name} deleted` });
+      if (currentProjectId === deleted.id) navigate('/');
+      void queryClient.invalidateQueries({ queryKey: keys.projects });
+    },
+    onError: (error, _id, context) => {
+      if (context?.previous) queryClient.setQueryData(keys.projects, context.previous);
+      toast.push({
+        title: 'Could not delete project',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
+    },
+  });
+
   function submit(event: FormEvent) {
     event.preventDefault();
     if (name.trim()) create.mutate(name.trim());
+  }
+
+  function focusCapture() {
+    const input = document.querySelector<HTMLInputElement>('[data-composer-input]');
+    if (input) {
+      input.focus();
+      input.select();
+      return;
+    }
+    navigate('/');
+    window.setTimeout(() => {
+      const next = document.querySelector<HTMLInputElement>('[data-composer-input]');
+      next?.focus();
+      next?.select();
+    }, 80);
   }
 
   function reorderProjects(nextActiveIds: string[]) {
@@ -144,6 +241,9 @@ export function Layout() {
               projects={active}
               onNavigate={onNavigate}
               onReorder={reorderProjects}
+              onRename={(id, nextName) => renameProject.mutate({ id, name: nextName })}
+              onArchive={(id) => archiveProject.mutate(id)}
+              onDelete={(id) => deleteProject.mutate(id)}
               disabled={reorder.isPending}
             />
           )}
@@ -199,13 +299,12 @@ export function Layout() {
         {renderProjectPanel()}
 
         <div className="sidebar-footer">
-          <span>
-            <kbd>/</kbd> capture
-          </span>
+          <button type="button" className="footer-capture" onClick={focusCapture}>
+            <kbd>/</kbd> <span>capture</span>
+          </button>
           <span>
             <kbd>g</kbd> <kbd>i</kbd> inbox · <kbd>g</kbd> <kbd>r</kbd> review
           </span>
-          <span className="shortcut-hint">Waiting for i or r…</span>
         </div>
       </aside>
 

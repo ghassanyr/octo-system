@@ -198,6 +198,96 @@ describe('project and capture API', () => {
     }
   });
 
+  it('renames an entry and undo restores the old title', async () => {
+    const app = await buildApp({ dbPath: ':memory:' });
+
+    try {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        payload: { name: 'Naming' },
+      });
+      const project = created.json<{ id: string }>();
+      const itemId = randomUUID();
+
+      await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.add',
+          projectId: project.id,
+          payload: { itemId, kind: 'task', title: 'Before' },
+        },
+      });
+
+      const renamed = await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.edit',
+          projectId: project.id,
+          payload: { itemId, title: 'After' },
+        },
+      });
+      expect(renamed.statusCode).toBe(200);
+
+      const after = await app.inject({ method: 'GET', url: `/api/projects/${project.id}/items` });
+      expect(after.json<{ title: string }[]>()[0]?.title).toBe('After');
+
+      await app.inject({ method: 'POST', url: '/api/undo', payload: { projectId: project.id } });
+
+      const before = await app.inject({ method: 'GET', url: `/api/projects/${project.id}/items` });
+      expect(before.json<{ title: string }[]>()[0]?.title).toBe('Before');
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('deletes a project without leaving it in lists or blocking its name', async () => {
+    const app = await buildApp({ dbPath: ':memory:' });
+
+    try {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        payload: { name: 'Temporary' },
+      });
+      const project = created.json<{ id: string; slug: string }>();
+
+      const deleted = await app.inject({
+        method: 'DELETE',
+        url: `/api/projects/${project.id}`,
+      });
+      expect(deleted.statusCode).toBe(200);
+      expect(deleted.json<{ deletedAt: string | null }>().deletedAt).toBeTruthy();
+
+      const listed = await app.inject({ method: 'GET', url: '/api/projects' });
+      expect(listed.json<{ id: string }[]>()).toEqual([]);
+
+      const missing = await app.inject({
+        method: 'GET',
+        url: `/api/projects/${project.id}/items`,
+      });
+      expect(missing.statusCode).toBe(404);
+
+      const again = await app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        payload: { name: 'Temporary' },
+      });
+      expect(again.statusCode).toBe(200);
+      expect(again.json<{ slug: string }>().slug).toBe('temporary-2');
+
+      const missingDelete = await app.inject({
+        method: 'DELETE',
+        url: `/api/projects/${project.id}`,
+      });
+      expect(missingDelete.statusCode).toBe(404);
+    } finally {
+      await app.close();
+    }
+  });
+
   it('reorders the project sidebar and keeps new projects at the end', async () => {
     const app = await buildApp({ dbPath: ':memory:' });
 
