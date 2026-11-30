@@ -1171,9 +1171,13 @@ a.row-title:hover {
 
 .row-note {
   display: block;
+  max-width: 100%;
   margin-top: 2px;
+  overflow: hidden;
   font-size: 0.85rem;
   color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .row-meta {
