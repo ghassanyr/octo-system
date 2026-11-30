@@ -4,7 +4,7 @@ A self-hosted, single-user project log. Multiple projects, one append-only strea
 
 ## Status
 
-Milestone M6 (harden and ship) is complete. The built web app is served by the API on one port, password auth is available, and backup/restore scripts are documented. Projects can be dragged into order in the sidebar, and each project has a menu for renaming, archiving, or deleting. Entries can be renamed inline and dragged into order in projects and in the Inbox. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`.
+Milestone M6 (harden and ship) is complete. The built web app is served by the API on one port, password auth is available, and backup/restore scripts are documented. Projects can be dragged into order in the sidebar, and each project has a menu for renaming, archiving, or deleting. Entries can be renamed inline and dragged into order in projects and in the Inbox. Top-level entries can hold one level of task sub-items, with inline add, rename, completion, and collapse. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`.
 
 ## Quick start with Docker
 
@@ -113,11 +113,17 @@ Point them at another machine with `OCTO_URL`, and supply the password for login
 OCTO_URL=https://octo.example.com OCTO_PASSWORD=choose-a-password pnpm run backup
 ```
 
+## Sub-items
+
+A top-level entry can have task sub-items, one level deep. Sub-items inherit their parent's project, follow it when it moves, and appear under it in list, search, and filter views. Filters, stale checks, and the weekly review digest consider top-level entries only; matching parents still show their full sub-item list.
+
+Deleting a parent hides its sub-items immediately. Undo brings them back. If the parent stays deleted for two weeks, the sub-items are purged permanently by a reserved `item.purge` event that keeps projection rebuilds consistent.
+
 ## Data model summary
 
 - `projects`: names, slugs, archive state, and chronological or manual order.
-- `events`: the append-only source of truth. Every capture, status change, move, tag edit, and undo is an event.
-- `items`: a rebuildable projection of the latest event state for fast views.
+- `events`: the append-only source of truth. Every capture, status change, move, tag edit, purge, and undo is an event.
+- `items`: a rebuildable projection of the latest event state for fast views. `parent_id` links a task sub-item to its top-level entry.
 - `settings`: small key/value state such as the Inbox and sidebar display order.
 - Restoring a snapshot deletes and rebuilds all four tables in one transaction.
 

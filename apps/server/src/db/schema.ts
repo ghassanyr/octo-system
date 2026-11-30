@@ -1,5 +1,11 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  sqliteTable,
+  text,
+  type AnySQLiteColumn,
+} from 'drizzle-orm/sqlite-core';
 import type { EventRecord } from '@octo/shared';
 
 export const projects = sqliteTable('projects', {
@@ -21,6 +27,7 @@ export const items = sqliteTable(
   {
     id: text('id').primaryKey(),
     projectId: text('project_id').references(() => projects.id),
+    parentId: text('parent_id').references((): AnySQLiteColumn => items.id),
     kind: text('kind', { enum: ['task', 'note', 'link'] }).notNull(),
     title: text('title').notNull(),
     body: text('body'),
@@ -40,6 +47,7 @@ export const items = sqliteTable(
   },
   (table) => [
     index('items_project_idx').on(table.projectId),
+    index('items_parent_idx').on(table.parentId),
     index('items_rank_idx').on(table.rank),
   ],
 );
@@ -58,6 +66,7 @@ export const events = sqliteTable(
         'item.edit',
         'item.delete',
         'item.restore',
+        'item.purge',
         'item.snooze',
         'item.move',
         'undo',

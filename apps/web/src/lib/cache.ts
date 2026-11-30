@@ -10,7 +10,19 @@ export function patchItem(queryClient: QueryClient, itemId: string, patch: Parti
 
 export function removeItem(queryClient: QueryClient, itemId: string): void {
   queryClient.setQueriesData<Item[]>({ predicate: isItemQuery }, (items) =>
-    items?.filter((item) => item.id !== itemId),
+    items?.filter((item) => item.id !== itemId && item.parentId !== itemId),
+  );
+}
+
+export function moveChildren(
+  queryClient: QueryClient,
+  parentId: string,
+  projectId: string | null,
+): void {
+  queryClient.setQueriesData<Item[]>({ predicate: isItemQuery }, (items) =>
+    items?.map((item) =>
+      item.parentId === parentId ? { ...item, projectId } : item,
+    ),
   );
 }
 

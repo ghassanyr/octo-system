@@ -407,4 +407,128 @@ describe('project and capture API', () => {
       await app.close();
     }
   });
+
+  it('creates one level of task sub-items and keeps them with their parent', async () => {
+    const app = await buildApp({ dbPath: ':memory:' });
+
+    try {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        payload: { name: 'Nested' },
+      });
+      const project = created.json<{ id: string }>();
+      const parentId = randomUUID();
+      const childId = randomUUID();
+
+      await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.add',
+          projectId: project.id,
+          payload: { itemId: parentId, kind: 'task', title: 'Parent' },
+        },
+      });
+
+      const child = await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.add',
+          projectId: null,
+          payload: { itemId: childId, kind: 'task', title: 'Child', parentId },
+        },
+      });
+      expect(child.statusCode).toBe(200);
+
+      const items = await app.inject({
+        method: 'GET',
+        url: `/api/projects/${project.id}/items`,
+      });
+      expect(
+        items.json<{ id: string; parentId: string | null; projectId: string | null }[]>().find(
+          (item) => item.id === childId,
+        ),
+      ).toMatchObject({ parentId, projectId: project.id });
+
+      const nested = await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.add',
+          projectId: project.id,
+          payload: {
+            itemId: randomUUID(),
+            kind: 'task',
+            title: 'Nested too deep',
+            parentId: childId,
+          },
+        },
+      });
+      expect(nested.statusCode).toBe(400);
+
+      const noteChild = await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.add',
+          projectId: project.id,
+          payload: {
+            itemId: randomUUID(),
+            kind: 'note',
+            title: 'Not a task',
+            parentId,
+          },
+        },
+      });
+      expect(noteChild.statusCode).toBe(400);
+
+      const movedChild = await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.move',
+          projectId: project.id,
+          payload: { itemId: childId, projectId: null },
+        },
+      });
+      expect(movedChild.statusCode).toBe(400);
+
+      await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.move',
+          projectId: project.id,
+          payload: { itemId: parentId, projectId: null },
+        },
+      });
+
+      const inbox = await app.inject({ method: 'GET', url: '/api/inbox' });
+      expect(inbox.json<{ id: string }[]>().map((item) => item.id).sort()).toEqual(
+        [parentId, childId].sort(),
+      );
+
+      await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.delete',
+          projectId: null,
+          payload: { itemId: parentId },
+        },
+      });
+      const hidden = await app.inject({ method: 'GET', url: '/api/inbox' });
+      expect(hidden.json<{ id: string }[]>()).toEqual([]);
+
+      await app.inject({ method: 'POST', url: '/api/undo', payload: { projectId: null } });
+      const restored = await app.inject({ method: 'GET', url: '/api/inbox' });
+      expect(restored.json<{ id: string }[]>().map((item) => item.id).sort()).toEqual(
+        [parentId, childId].sort(),
+      );
+    } finally {
+      await app.close();
+    }
+  });
 });

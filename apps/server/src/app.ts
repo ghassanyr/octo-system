@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { configureAuth, parseSameSite } from './auth.js';
 import { createDatabase } from './db/client.js';
+import { purgeExpiredChildren } from './db/repository.js';
 import { apiRoutes } from './routes/api.js';
 import { exportRoutes } from './routes/export.js';
 import { healthRoutes } from './routes/health.js';
@@ -36,7 +37,17 @@ export async function buildApp(options: AppOptions = {}): Promise<FastifyInstanc
   const webDir = options.webDir === undefined ? defaultWebDir() : options.webDir;
   if (webDir !== null) await configureWeb(app, webDir);
 
-  app.addHook('onClose', async () => handle.close());
+  purgeExpiredChildren(handle.db);
+  const purgeTimer = setInterval(
+    () => purgeExpiredChildren(handle.db),
+    6 * 60 * 60 * 1000,
+  );
+  purgeTimer.unref?.();
+
+  app.addHook('onClose', async () => {
+    clearInterval(purgeTimer);
+    handle.close();
+  });
 
   return app;
 }

@@ -74,9 +74,32 @@ export function Stream({
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
+  const allItems = useMemo(() => items ?? [], [items]);
+  const rootItems = useMemo(() => {
+    const present = new Set(allItems.map((item) => item.id));
+    return allItems.filter(
+      (item) => item.parentId === null || !present.has(item.parentId),
+    );
+  }, [allItems]);
+  const childrenByParent = useMemo(() => {
+    const map = new Map<string, Item[]>();
+    for (const item of allItems) {
+      if (!item.parentId) continue;
+      const siblings = map.get(item.parentId);
+      if (siblings) siblings.push(item);
+      else map.set(item.parentId, [item]);
+    }
+    for (const siblings of map.values()) {
+      siblings.sort(
+        (a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id),
+      );
+    }
+    return map;
+  }, [allItems]);
+
   const filtered = useMemo(
-    () => (items ?? []).filter((item) => matchesFilter(item, filter)),
-    [items, filter],
+    () => rootItems.filter((item) => matchesFilter(item, filter)),
+    [rootItems, filter],
   );
 
   useEffect(() => {
@@ -193,6 +216,7 @@ export function Stream({
           index={index}
           sortable={draggingEnabled}
           resolving={lingering.some((entry) => entry.id === item.id)}
+          subItems={childrenByParent.get(item.id) ?? []}
         />
       ))}
     </ul>

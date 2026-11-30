@@ -10,17 +10,22 @@ import { CSS } from '@dnd-kit/utilities';
 import type { Item, ItemStatus, Project } from '@octo/shared';
 import {
   Check,
+  ChevronDown,
+  ChevronRight,
   ExternalLink,
   GripVertical,
   Link2,
   ListChecks,
+  ListPlus,
   Pencil,
+  Plus,
   StickyNote,
   Trash2,
   X,
 } from 'lucide-react';
 import { relativeTime } from '../lib/time';
 import { useEvents } from '../lib/useEvents';
+import { newId } from '../lib/uuid';
 
 interface ItemRowProps {
   item: Item;
@@ -28,6 +33,7 @@ interface ItemRowProps {
   index: number;
   sortable?: boolean;
   resolving?: boolean;
+  subItems?: Item[];
 }
 
 const kindIcons = {
@@ -38,7 +44,10 @@ const kindIcons = {
 
 const statusOrder: ItemStatus[] = ['open', 'doing', 'blocked', 'done'];
 
-function RowMeta({ item }: { item: Item }) {
+function RowMeta({ item, subItems }: { item: Item; subItems?: Item[] }) {
+  const total = subItems?.length ?? 0;
+  const completed = subItems?.filter((entry) => entry.status === 'done').length ?? 0;
+
   return (
     <div className="row-meta">
       {item.tags.map((tag) => (
@@ -48,6 +57,12 @@ function RowMeta({ item }: { item: Item }) {
       ))}
       {item.status !== 'open' && item.status !== 'done' && (
         <span className={`status-pill ${item.status}`}>{item.status}</span>
+      )}
+      {total > 0 && (
+        <span className="sub-progress" title={`${completed} of ${total} sub-items done`}>
+          <ListChecks size={12} />
+          {completed}/{total}
+        </span>
       )}
       <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
     </div>
@@ -83,17 +98,146 @@ export function ItemRowPreview({ item }: { item: Item }) {
   );
 }
 
+function SubItemRow({ item }: { item: Item }) {
+  const events = useEvents();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(item.title);
+  const cancelRename = useRef(false);
+  const done = item.status === 'done';
+
+  function toggle() {
+    events.mutate({
+      type: 'item.status',
+      projectId: item.projectId,
+      payload: {
+        itemId: item.id,
+        status: done ? 'open' : 'done',
+        title: item.title,
+        previousStatus: item.status,
+      },
+    });
+  }
+
+  function startRename() {
+    cancelRename.current = false;
+    setDraft(item.title);
+    setEditing(true);
+  }
+
+  function cancelEdit() {
+    cancelRename.current = true;
+    setEditing(false);
+  }
+
+  function saveRename() {
+    const next = draft.trim();
+    setEditing(false);
+    if (!next || next === item.title) return;
+
+    events.mutate({
+      type: 'item.edit',
+      projectId: item.projectId,
+      payload: { itemId: item.id, title: next },
+    });
+  }
+
+  function submitRename(event: FormEvent) {
+    event.preventDefault();
+    saveRename();
+  }
+
+  function remove() {
+    events.mutate({
+      type: 'item.delete',
+      projectId: item.projectId,
+      payload: { itemId: item.id },
+    });
+  }
+
+  return (
+    <li
+      className={`subitem${done ? ' is-done' : ''}`}
+      onPointerDown={(event) => event.stopPropagation()}
+      onContextMenu={(event) => event.stopPropagation()}
+    >
+      <button
+        type="button"
+        className={`check${done ? ' checked' : ''}`}
+        onClick={toggle}
+        aria-label={done ? `Reopen ${item.title}` : `Complete ${item.title}`}
+        aria-pressed={done}
+      >
+        <Check size={11} strokeWidth={3} />
+      </button>
+
+      <div className="subitem-body">
+        {editing ? (
+          <form className="subitem-rename" onSubmit={submitRename}>
+            <input
+              autoFocus
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  cancelEdit();
+                }
+              }}
+              onBlur={(event) => {
+                if (event.currentTarget.form?.contains(event.relatedTarget as Node)) return;
+                if (cancelRename.current) {
+                  cancelRename.current = false;
+                  return;
+                }
+                saveRename();
+              }}
+              aria-label="Sub-item title"
+            />
+          </form>
+        ) : (
+          <span className="subitem-title">{item.title}</span>
+        )}
+      </div>
+
+      <div className="subitem-actions">
+        <button
+          type="button"
+          className="icon-button ghost"
+          onClick={startRename}
+          aria-label={`Rename ${item.title}`}
+          title="Rename"
+        >
+          <Pencil size={13} />
+        </button>
+        <button
+          type="button"
+          className="icon-button ghost"
+          onClick={remove}
+          aria-label={`Delete ${item.title}`}
+          title="Delete"
+        >
+          <Trash2 size={13} />
+        </button>
+      </div>
+    </li>
+  );
+}
+
 export function ItemRow({
   item,
   projects,
   index,
   sortable = false,
   resolving = false,
+  subItems = [],
 }: ItemRowProps) {
   const events = useEvents();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.title);
+  const [collapsed, setCollapsed] = useState(false);
+  const [addingChild, setAddingChild] = useState(false);
+  const [childDraft, setChildDraft] = useState('');
   const rowRef = useRef<HTMLLIElement | null>(null);
   const pressTimer = useRef<number | null>(null);
   const cancelRename = useRef(false);
@@ -198,6 +342,41 @@ export function ItemRow({
     setEditing(false);
   }
 
+  function startAddChild() {
+    setCollapsed(false);
+    setAddingChild(true);
+    setChildDraft('');
+  }
+
+  function cancelAddChild() {
+    setAddingChild(false);
+    setChildDraft('');
+  }
+
+  function submitChild(event: FormEvent) {
+    event.preventDefault();
+    const title = childDraft.trim();
+    if (!title) {
+      cancelAddChild();
+      return;
+    }
+
+    events.mutate({
+      type: 'item.add',
+      projectId: item.projectId,
+      payload: {
+        itemId: newId(),
+        parentId: item.id,
+        kind: 'task',
+        title,
+      },
+    });
+    setChildDraft('');
+  }
+
+  const hasChildren = subItems.length > 0;
+  const expanded = hasChildren && !collapsed;
+
   function startPress(event: ReactPointerEvent<HTMLLIElement>) {
     const target = event.target as HTMLElement;
     if (target.closest('button, a, select, input, textarea, .drag-handle')) return;
@@ -221,7 +400,7 @@ export function ItemRow({
   return (
     <li
       ref={setRowRef}
-      className={`row${done ? ' is-done' : ''}${isDragging ? ' is-dragging' : ''}${resolving ? ' is-resolving' : ''}`}
+      className={`row${done ? ' is-done' : ''}${isDragging ? ' is-dragging' : ''}${resolving ? ' is-resolving' : ''}${hasChildren || addingChild ? ' has-subitems' : ''}`}
       style={style}
       onContextMenu={(event) => {
         if (editing) return;
@@ -314,18 +493,33 @@ export function ItemRow({
               <X size={14} />
             </button>
           </form>
-        ) : item.kind === 'link' && item.url ? (
-          <a className="row-title" href={item.url} target="_blank" rel="noreferrer">
-            {item.title}
-            <ExternalLink size={13} className="external-icon" />
-          </a>
         ) : (
-          <span className="row-title">{item.title}</span>
+          <div className="row-title-line">
+            {hasChildren && (
+              <button
+                type="button"
+                className="subitem-toggle"
+                onClick={() => setCollapsed((value) => !value)}
+                aria-expanded={expanded}
+                aria-label={expanded ? 'Collapse sub-items' : 'Expand sub-items'}
+              >
+                {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+              </button>
+            )}
+            {item.kind === 'link' && item.url ? (
+              <a className="row-title" href={item.url} target="_blank" rel="noreferrer">
+                {item.title}
+                <ExternalLink size={13} className="external-icon" />
+              </a>
+            ) : (
+              <span className="row-title">{item.title}</span>
+            )}
+          </div>
         )}
         {!editing && item.kind === 'note' && item.body && item.body !== item.title && (
           <span className="row-note">{item.body}</span>
         )}
-        <RowMeta item={item} />
+        <RowMeta item={item} subItems={subItems} />
       </div>
 
       <div className="row-actions">
@@ -345,6 +539,15 @@ export function ItemRow({
               </option>
             ))}
         </select>
+        <button
+          type="button"
+          className="icon-button ghost"
+          onClick={startAddChild}
+          aria-label="Add sub-item"
+          title="Add sub-item"
+        >
+          <ListPlus size={15} />
+        </button>
         <button
           type="button"
           className="icon-button ghost"
@@ -374,6 +577,48 @@ export function ItemRow({
             </button>
           ))}
         </div>
+      )}
+
+      {expanded && (
+        <ul className="subitem-list">
+          {subItems.map((child) => (
+            <SubItemRow key={child.id} item={child} />
+          ))}
+        </ul>
+      )}
+
+      {addingChild && (
+        <form className="subitem-add" onSubmit={submitChild}>
+          <Plus size={13} />
+          <input
+            autoFocus
+            value={childDraft}
+            onChange={(event) => setChildDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                cancelAddChild();
+              }
+            }}
+            onBlur={(event) => {
+              if (event.currentTarget.form?.contains(event.relatedTarget as Node)) return;
+              if (!childDraft.trim()) cancelAddChild();
+            }}
+            placeholder="Add a sub-item"
+            aria-label="New sub-item title"
+          />
+          <button type="submit" className="icon-button ghost" aria-label="Save sub-item">
+            <Check size={14} />
+          </button>
+          <button
+            type="button"
+            className="icon-button ghost"
+            onClick={cancelAddChild}
+            aria-label="Cancel sub-item"
+          >
+            <X size={14} />
+          </button>
+        </form>
       )}
     </li>
   );

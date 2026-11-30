@@ -1022,6 +1022,19 @@ h1:hover .rename-trigger,
   opacity: 0.62;
 }
 
+.row.is-done.has-subitems {
+  opacity: 1;
+}
+
+.row.is-done.has-subitems .row-title,
+.row.is-done.has-subitems .row-note,
+.row.is-done.has-subitems .row-meta,
+.row.is-done.has-subitems .check,
+.row.is-done.has-subitems .kind-button-row,
+.row.is-done.has-subitems .row-actions {
+  opacity: 0.62;
+}
+
 .row.is-done .row-title {
   text-decoration: line-through;
   text-decoration-color: var(--accent);
@@ -1176,6 +1189,137 @@ a.row-title:hover {
   margin-top: 5px;
   font-size: 0.72rem;
   color: var(--muted);
+}
+
+.row.has-subitems {
+  flex-wrap: wrap;
+}
+
+.row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.subitem-toggle {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.subitem-toggle:hover {
+  background: rgba(var(--plum-soft-rgb), 0.28);
+  color: var(--text);
+}
+
+.sub-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+
+.subitem-list {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 2px 0 0 40px;
+  list-style: none;
+}
+
+.subitem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: rgba(var(--light-rgb), 0.03);
+  transition: background var(--fast) var(--ease);
+}
+
+.subitem:hover {
+  background: rgba(var(--light-rgb), 0.065);
+}
+
+.subitem .check {
+  width: 17px;
+  height: 17px;
+  margin-top: 0;
+}
+
+.subitem.is-done .subitem-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--accent);
+}
+
+.subitem-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.subitem-title {
+  font-size: 0.88rem;
+  color: var(--text);
+}
+
+.subitem-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
+}
+
+.subitem:hover .subitem-actions,
+.subitem:focus-within .subitem-actions {
+  opacity: 1;
+}
+
+.subitem-actions .icon-button,
+.subitem-add .icon-button {
+  width: 24px;
+  height: 24px;
+}
+
+.subitem-rename input,
+.subitem-add input {
+  width: 100%;
+  min-width: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.subitem-add {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 3px 6px 3px 40px;
+  color: var(--muted);
+}
+
+.subitem-add input {
+  flex: 1;
 }
 
 .tag {
@@ -1696,6 +1840,15 @@ a.row-title:hover {
     border-radius: 11px;
   }
 
+  .subitem-list,
+  .subitem-add {
+    padding-left: 10px;
+  }
+
+  .subitem-add {
+    padding-right: 0;
+  }
+
   .drag-handle {
     width: 20px;
     touch-action: none;
@@ -1844,6 +1997,7 @@ a.row-title:hover {
 
 @media (hover: none) {
   .row-actions,
+  .subitem-actions,
   .rename-trigger,
   .sidebar-project-handle,
   .sidebar-project-menu-trigger {

@@ -8,6 +8,7 @@ import {
   getItem,
   getStaleItems,
   listItems,
+  purgeExpiredChildren,
   searchItems,
   setOrderMode,
   undoLast,
@@ -185,5 +186,157 @@ describe('event log and projection', () => {
 
     expect(getStaleItems(db, 14, now).map((item) => item.title)).toEqual(['Old task']);
     expect(searchItems(db, 'Ship').map((item) => item.title)).toEqual(['Ship it']);
+  });
+
+  it('inherits the parent project, hides with a deleted parent, and restores on undo', () => {
+    const project = createProject(db, { name: 'Atlas', slug: 'atlas-nested' });
+    const other = createProject(db, { name: 'Beacon', slug: 'beacon-nested' });
+    const parentId = randomUUID();
+    const childId = randomUUID();
+
+    appendEvent(db, {
+      type: 'item.add',
+      projectId: project.id,
+      payload: { itemId: parentId, kind: 'task', title: 'Parent' },
+    });
+    const child = appendEvent(db, {
+      type: 'item.add',
+      projectId: other.id,
+      payload: { itemId: childId, kind: 'task', title: 'Child', parentId },
+    });
+
+    expect(child.projectId).toBe(project.id);
+    expect(getItem(db, childId)).toMatchObject({ parentId, projectId: project.id });
+
+    appendEvent(db, {
+      type: 'item.delete',
+      projectId: project.id,
+      payload: { itemId: parentId },
+    });
+    expect(listItems(db, { projectId: project.id })).toEqual([]);
+    expect(getItem(db, childId)?.deletedAt).toBeNull();
+
+    undoLast(db, project.id);
+    expect(listItems(db, { projectId: project.id }).map((item) => item.title).sort()).toEqual([
+      'Child',
+      'Parent',
+    ]);
+  });
+
+  it('moves children with their parent', () => {
+    const project = createProject(db, { name: 'Alpha', slug: 'alpha-move' });
+    const destination = createProject(db, { name: 'Beta', slug: 'beta-move' });
+    const parentId = randomUUID();
+    const childId = randomUUID();
+
+    appendEvent(db, {
+      type: 'item.add',
+      projectId: project.id,
+      payload: { itemId: parentId, kind: 'task', title: 'Parent' },
+    });
+    appendEvent(db, {
+      type: 'item.add',
+      projectId: project.id,
+      payload: { itemId: childId, kind: 'task', title: 'Child', parentId },
+    });
+
+    appendEvent(db, {
+      type: 'item.move',
+      projectId: project.id,
+      payload: { itemId: parentId, projectId: destination.id },
+    });
+
+    expect(getItem(db, parentId)?.projectId).toBe(destination.id);
+    expect(getItem(db, childId)?.projectId).toBe(destination.id);
+    expect(listItems(db, { projectId: project.id })).toEqual([]);
+    expect(
+      listItems(db, { projectId: destination.id }).map((item) => item.title).sort(),
+    ).toEqual(['Child', 'Parent']);
+  });
+
+  it('keeps sub-items out of search, digest, and stale unless their parent matches', () => {
+    const project = createProject(db, { name: 'Launch', slug: 'launch-nested' });
+    const parentId = randomUUID();
+    const childId = randomUUID();
+    const now = new Date().toISOString();
+
+    appendEvent(db, {
+      type: 'item.add',
+      projectId: project.id,
+      payload: { itemId: parentId, kind: 'task', title: 'Launch checklist' },
+    });
+    appendEvent(db, {
+      type: 'item.add',
+      projectId: project.id,
+      payload: { itemId: childId, kind: 'task', title: 'Pick venue', parentId },
+    });
+
+    db.update(items)
+      .set({ updatedAt: '2000-01-01T00:00:00.000Z' })
+      .where(eq(items.id, parentId))
+      .run();
+    db.update(items)
+      .set({ updatedAt: '2000-01-01T00:00:00.000Z' })
+      .where(eq(items.id, childId))
+      .run();
+
+    expect(getStaleItems(db, 14, now).map((item) => item.title)).toEqual([
+      'Launch checklist',
+    ]);
+    expect(searchItems(db, 'Pick')).toEqual([]);
+    expect(searchItems(db, 'Launch').map((item) => item.title).sort()).toEqual([
+      'Launch checklist',
+      'Pick venue',
+    ]);
+
+    appendEvent(db, {
+      type: 'item.status',
+      projectId: project.id,
+      payload: {
+        itemId: childId,
+        status: 'done',
+        title: 'Pick venue',
+        previousStatus: 'open',
+      },
+    });
+    expect(getDoneEntries(db, '2000-01-01T00:00:00.000Z', now)).toEqual([]);
+  });
+
+  it('purges children two weeks after the parent was deleted', () => {
+    const project = createProject(db, { name: 'Purge', slug: 'purge-nested' });
+    const parentId = randomUUID();
+    const childId = randomUUID();
+
+    appendEvent(db, {
+      type: 'item.add',
+      projectId: project.id,
+      payload: { itemId: parentId, kind: 'task', title: 'Parent' },
+    });
+    appendEvent(db, {
+      type: 'item.add',
+      projectId: project.id,
+      payload: { itemId: childId, kind: 'task', title: 'Child', parentId },
+    });
+    appendEvent(
+      db,
+      {
+        type: 'item.delete',
+        projectId: project.id,
+        payload: { itemId: parentId },
+      },
+      { createdAt: new Date(Date.now() - 15 * 86_400_000).toISOString() },
+    );
+
+    expect(purgeExpiredChildren(db)).toBe(1);
+    expect(getItem(db, childId)).toBeNull();
+    expect(getItem(db, parentId)).not.toBeNull();
+
+    rebuildProjection(db);
+    expect(getItem(db, childId)).toBeNull();
+    expect(getItem(db, parentId)).not.toBeNull();
+
+    expect(undoLast(db, project.id)).not.toBeNull();
+    expect(getItem(db, parentId)?.deletedAt).toBeNull();
+    expect(getItem(db, childId)).toBeNull();
   });
 });

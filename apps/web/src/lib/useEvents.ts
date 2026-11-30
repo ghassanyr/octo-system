@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { EventInput, Item } from '@octo/shared';
 import { useToast } from '../components/Toasts';
 import { api } from './api';
-import { addItem, patchItem, removeItem, reorderItem } from './cache';
+import { addItem, moveChildren, patchItem, removeItem, reorderItem } from './cache';
 import { isItemQuery, keys } from './queries';
 
 function optimisticItem(input: Extract<EventInput, { type: 'item.add' }>): Item {
@@ -12,6 +12,7 @@ function optimisticItem(input: Extract<EventInput, { type: 'item.add' }>): Item 
   return {
     id: payload.itemId,
     projectId: input.projectId ?? null,
+    parentId: payload.parentId ?? null,
     kind: payload.kind,
     title: payload.title,
     body: payload.body ?? null,
@@ -45,6 +46,8 @@ function confirmation(input: EventInput): string {
       return 'Snoozed for 14 days';
     case 'item.delete':
       return 'Entry archived';
+    case 'item.purge':
+      return 'Entry cleared';
     default:
       return 'Change saved';
   }
@@ -85,6 +88,7 @@ export function useEvents() {
             projectId: input.payload.projectId,
             updatedAt: now,
           });
+          moveChildren(queryClient, input.payload.itemId, input.payload.projectId);
           break;
         case 'item.edit': {
           const patch: Partial<Item> = { updatedAt: now };
@@ -101,6 +105,9 @@ export function useEvents() {
           });
           break;
         case 'item.delete':
+          removeItem(queryClient, input.payload.itemId);
+          break;
+        case 'item.purge':
           removeItem(queryClient, input.payload.itemId);
           break;
       }

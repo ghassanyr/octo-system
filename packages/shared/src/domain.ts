@@ -32,6 +32,7 @@ export type Project = z.infer<typeof projectSchema>;
 export const itemSchema = z.object({
   id: idSchema,
   projectId: idSchema.nullable(),
+  parentId: idSchema.nullable().default(null),
   kind: itemKindSchema,
   title: z.string(),
   body: z.string().nullable(),
@@ -54,6 +55,7 @@ export type Setting = z.infer<typeof settingSchema>;
 
 export const itemAddPayloadSchema = z.object({
   itemId: idSchema,
+  parentId: idSchema.nullable().default(null),
   kind: itemKindSchema,
   title: z.string().min(1),
   body: z.string().nullable().default(null),
@@ -101,6 +103,7 @@ export type ItemEditPayload = z.infer<typeof itemEditPayloadSchema>;
 
 export const itemDeletePayloadSchema = z.object({ itemId: idSchema });
 export const itemRestorePayloadSchema = z.object({ itemId: idSchema });
+export const itemPurgePayloadSchema = z.object({ itemId: idSchema });
 
 export const itemSnoozePayloadSchema = z.object({
   itemId: idSchema,
@@ -148,6 +151,7 @@ export const eventRecordSchema = z.discriminatedUnion('type', [
   z.object({ ...eventMeta, type: z.literal('item.edit'), payload: itemEditPayloadSchema }),
   z.object({ ...eventMeta, type: z.literal('item.delete'), payload: itemDeletePayloadSchema }),
   z.object({ ...eventMeta, type: z.literal('item.restore'), payload: itemRestorePayloadSchema }),
+  z.object({ ...eventMeta, type: z.literal('item.purge'), payload: itemPurgePayloadSchema }),
   z.object({ ...eventMeta, type: z.literal('item.snooze'), payload: itemSnoozePayloadSchema }),
   z.object({ ...eventMeta, type: z.literal('item.move'), payload: itemMovePayloadSchema }),
   z.object({ ...eventMeta, type: z.literal('undo'), payload: undoPayloadSchema }),
@@ -172,6 +176,7 @@ export const eventInputSchema = z.discriminatedUnion('type', [
   inputEvent('item.edit', itemEditPayloadSchema),
   inputEvent('item.delete', itemDeletePayloadSchema),
   inputEvent('item.restore', itemRestorePayloadSchema),
+  inputEvent('item.purge', itemPurgePayloadSchema),
   inputEvent('item.snooze', itemSnoozePayloadSchema),
   inputEvent('item.move', itemMovePayloadSchema),
   inputEvent('undo', undoPayloadSchema),

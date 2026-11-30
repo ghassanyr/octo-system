@@ -1,4 +1,4 @@
-import { asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { generateKeyBetween } from 'fractional-indexing';
 import { eventRecordSchema, type EventInputData, type EventRecord } from '@octo/shared';
 import type { Db } from './client.js';
@@ -18,15 +18,20 @@ function rankOf(db: Db, itemId: string): string | null {
   return currentItem(db, itemId)?.rank ?? null;
 }
 
-function projectOf(db: Db, itemId: string): string | null {
-  return currentItem(db, itemId)?.projectId ?? null;
-}
-
-function rankForAppend(db: Db, projectId: string | null): string {
+function rankForAppend(
+  db: Db,
+  projectId: string | null,
+  parentId: string | null = null,
+): string {
   const rows = db
     .select({ rank: items.rank })
     .from(items)
-    .where(projectId === null ? isNull(items.projectId) : eq(items.projectId, projectId))
+    .where(
+      and(
+        projectId === null ? isNull(items.projectId) : eq(items.projectId, projectId),
+        parentId === null ? isNull(items.parentId) : eq(items.parentId, parentId),
+      ),
+    )
     .orderBy(items.rank)
     .all();
 
@@ -39,10 +44,11 @@ function rankForReorder(
   db: Db,
   payload: Extract<EventInputData, { type: 'item.reorder' }>['payload'],
   projectId: string | null,
+  parentId: string | null,
 ): string {
   if (payload.rank !== undefined) return payload.rank;
   if (payload.beforeId === undefined && payload.afterId === undefined) {
-    return rankForAppend(db, projectId);
+    return rankForAppend(db, projectId, parentId);
   }
   const before = payload.beforeId == null ? null : rankOf(db, payload.beforeId);
   const after = payload.afterId == null ? null : rankOf(db, payload.afterId);
@@ -57,7 +63,7 @@ function inboxRankMaps(
   const rows = db
     .select()
     .from(items)
-    .where(isNull(items.projectId))
+    .where(and(isNull(items.projectId), isNull(items.parentId)))
     .orderBy(orderMode === 'manual' ? asc(items.rank) : desc(items.createdAt))
     .all();
 
@@ -94,11 +100,16 @@ function inboxRankMaps(
 
 export function prepareInput(db: Db, input: EventInputData): EventInputData {
   if (input.type === 'item.add') {
+    const parentId = input.payload.parentId ?? null;
+    const parent = parentId ? currentItem(db, parentId) : undefined;
+    const projectId = parentId ? (parent?.projectId ?? null) : (input.projectId ?? null);
     return {
       ...input,
+      projectId,
       payload: {
         ...input.payload,
-        rank: input.payload.rank ?? rankForAppend(db, input.projectId ?? null),
+        parentId,
+        rank: input.payload.rank ?? rankForAppend(db, projectId, parentId),
       },
     };
   }
@@ -116,7 +127,9 @@ export function prepareInput(db: Db, input: EventInputData): EventInputData {
   }
 
   if (input.type === 'item.reorder') {
-    const projectId = input.projectId ?? projectOf(db, input.payload.itemId);
+    const item = currentItem(db, input.payload.itemId);
+    const projectId = input.projectId ?? item?.projectId ?? null;
+    const parentId = item?.parentId ?? null;
     if (projectId === null && input.payload.ranks === undefined) {
       const maps = inboxRankMaps(db, input.payload, getInboxOrderMode(db));
       if (maps) {
@@ -139,7 +152,7 @@ export function prepareInput(db: Db, input: EventInputData): EventInputData {
       ...input,
       payload: {
         ...input.payload,
-        rank: rankForReorder(db, input.payload, projectId),
+        rank: rankForReorder(db, input.payload, projectId, parentId),
         ...(previousRank ? { previousRank } : {}),
       },
     };
@@ -182,7 +195,9 @@ export function prepareInput(db: Db, input: EventInputData): EventInputData {
         ...input.payload,
         previousProjectId: input.payload.previousProjectId ?? current?.projectId ?? null,
         previousRank: input.payload.previousRank ?? current?.rank,
-        rank: input.payload.rank ?? rankForAppend(db, input.payload.projectId),
+        rank:
+          input.payload.rank ??
+          rankForAppend(db, input.payload.projectId, currentItem(db, input.payload.itemId)?.parentId ?? null),
       },
     };
   }
@@ -201,12 +216,13 @@ export function applyEvent(db: Db, record: EventRecord): void {
         .values({
           id: record.payload.itemId,
           projectId: record.projectId,
+          parentId: record.payload.parentId ?? null,
           kind: record.payload.kind,
           title: record.payload.title,
           body: record.payload.body,
           url: record.payload.url,
           tags: record.payload.tags,
-          rank: record.payload.rank ?? rankForAppend(db, record.projectId),
+          rank: record.payload.rank ?? rankForAppend(db, record.projectId, record.payload.parentId ?? null),
           status: 'open',
           createdAt: at,
           updatedAt: at,
@@ -235,7 +251,16 @@ export function applyEvent(db: Db, record: EventRecord): void {
         }
       } else {
         db.update(items)
-          .set({ rank: record.payload.rank ?? rankForAppend(db, record.projectId), updatedAt: at })
+          .set({
+            rank:
+              record.payload.rank ??
+              rankForAppend(
+                db,
+                record.projectId,
+                currentItem(db, itemId)?.parentId ?? null,
+              ),
+            updatedAt: at,
+          })
           .where(eq(items.id, itemId))
           .run();
       }
@@ -260,6 +285,10 @@ export function applyEvent(db: Db, record: EventRecord): void {
       db.update(items).set({ deletedAt: null, updatedAt: at }).where(eq(items.id, itemId)).run();
       break;
 
+    case 'item.purge':
+      db.delete(items).where(eq(items.id, itemId)).run();
+      break;
+
     case 'item.snooze':
       db.update(items)
         .set({ updatedAt: record.payload.at ?? at })
@@ -271,10 +300,20 @@ export function applyEvent(db: Db, record: EventRecord): void {
       db.update(items)
         .set({
           projectId: record.payload.projectId,
-          rank: record.payload.rank ?? rankForAppend(db, record.payload.projectId),
+          rank:
+            record.payload.rank ??
+            rankForAppend(
+              db,
+              record.payload.projectId,
+              currentItem(db, itemId)?.parentId ?? null,
+            ),
           updatedAt: at,
         })
         .where(eq(items.id, itemId))
+        .run();
+      db.update(items)
+        .set({ projectId: record.payload.projectId, updatedAt: at })
+        .where(eq(items.parentId, itemId))
         .run();
       break;
 

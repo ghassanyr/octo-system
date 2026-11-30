@@ -15,6 +15,7 @@ import {
   createProject,
   deleteProject,
   getDoneEntries,
+  getItem,
   getProject,
   getStaleItems,
   listItems,
@@ -132,6 +133,31 @@ export async function apiRoutes(app: FastifyInstance, options: ApiRouteOptions) 
     if (!parsed.success) {
       return reply.code(400).send({ error: 'Invalid event', details: parsed.error.issues });
     }
+
+    if (parsed.data.type === 'item.purge') {
+      return reply.code(400).send({ error: 'Purges are managed automatically' });
+    }
+
+    if (parsed.data.type === 'item.add' && parsed.data.payload.parentId) {
+      const parent = getItem(db, parsed.data.payload.parentId);
+      if (!parent || parent.deletedAt) {
+        return reply.code(400).send({ error: 'Parent entry not found' });
+      }
+      if (parent.parentId !== null) {
+        return reply.code(400).send({ error: 'Sub-items cannot be nested' });
+      }
+      if (parsed.data.payload.kind !== 'task') {
+        return reply.code(400).send({ error: 'Sub-items must be tasks' });
+      }
+    }
+
+    if (parsed.data.type === 'item.move') {
+      const item = getItem(db, parsed.data.payload.itemId);
+      if (item?.parentId) {
+        return reply.code(400).send({ error: 'Sub-items move with their parent' });
+      }
+    }
+
     return appendEvent(db, parsed.data as EventInput);
   });
 

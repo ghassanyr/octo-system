@@ -5,6 +5,8 @@ import {
   desc,
   eq,
   gte,
+  inArray,
+  isNotNull,
   isNull,
   like,
   lt,
@@ -175,7 +177,7 @@ export function appendEvent(
 
   const record = eventRecordSchema.parse({
     id: randomUUID(),
-    projectId: parsed.projectId ?? null,
+    projectId: prepared.projectId ?? null,
     itemId: itemIdOf(prepared),
     type: prepared.type,
     payload: prepared.payload,
@@ -206,6 +208,8 @@ function inverseOf(event: EventRecord): EventInput | null {
       return { type: 'item.restore', projectId: event.projectId, payload: { itemId } };
     case 'item.restore':
       return { type: 'item.delete', projectId: event.projectId, payload: { itemId } };
+    case 'item.purge':
+      return null;
     case 'item.status':
       return {
         type: 'item.status',
@@ -268,27 +272,29 @@ export function undoLast(db: Db, projectId?: string | null): EventRecord | null 
         ? isNull(events.projectId)
         : eq(events.projectId, projectId);
 
-  const row = db
+  const rows = db
     .select()
     .from(events)
     .where(and(eq(events.isUndo, false), isNull(events.undoneEventId), condition))
     .orderBy(desc(events.createdAt), desc(sql`events.rowid`))
-    .get();
+    .all();
 
-  if (!row) return null;
+  for (const row of rows) {
+    const last = eventRecordSchema.parse(row);
+    const inverse = inverseOf(last);
+    if (!inverse) continue;
 
-  const last = eventRecordSchema.parse(row);
-  const inverse = inverseOf(last);
-  if (!inverse) return null;
+    const undoEvent = appendEvent(
+      db,
+      { ...inverse, projectId: last.projectId },
+      { isUndo: true },
+    );
 
-  const undoEvent = appendEvent(
-    db,
-    { ...inverse, projectId: last.projectId },
-    { isUndo: true },
-  );
+    db.update(events).set({ undoneEventId: undoEvent.id }).where(eq(events.id, last.id)).run();
+    return undoEvent;
+  }
 
-  db.update(events).set({ undoneEventId: undoEvent.id }).where(eq(events.id, last.id)).run();
-  return undoEvent;
+  return null;
 }
 
 export interface ListItemsOptions {
@@ -309,13 +315,22 @@ export function listItems(db: Db, options: ListItemsOptions = {}): Item[] {
   const orderMode =
     options.orderMode ?? (options.projectId === null ? getInboxOrderMode(db) : undefined);
 
-  return db
+  const rows = db
     .select()
     .from(items)
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(orderMode === 'manual' ? asc(items.rank) : desc(items.createdAt))
     .all()
     .map((row) => itemSchema.parse(row));
+
+  if (options.includeDeleted) return rows;
+
+  const liveParentIds = new Set(
+    rows.filter((row) => row.parentId === null).map((row) => row.id),
+  );
+  return rows.filter(
+    (row) => row.parentId === null || liveParentIds.has(row.parentId),
+  );
 }
 
 export function getItem(db: Db, id: string): Item | null {
@@ -339,6 +354,7 @@ export function searchItems(db: Db, query: string, projectId?: string | null): I
       and(
         scope,
         isNull(items.deletedAt),
+        isNull(items.parentId),
         or(like(items.title, pattern), like(items.body, pattern), like(items.url, pattern)),
       ),
     )
@@ -363,11 +379,36 @@ export function searchItems(db: Db, query: string, projectId?: string | null): I
     ? db
         .select()
         .from(items)
-        .where(and(isNull(items.deletedAt), or(...referencedIds.map((id) => eq(items.id, id)))))
+        .where(
+          and(
+            isNull(items.deletedAt),
+            isNull(items.parentId),
+            or(...referencedIds.map((id) => eq(items.id, id))),
+          ),
+        )
         .all()
     : [];
 
   const byId = new Map([...direct, ...referenced].map((row) => [row.id, row]));
+  const matchedParents = [...byId.values()];
+  if (!matchedParents.length) return [];
+
+  const children = db
+    .select()
+    .from(items)
+    .where(
+      and(
+        isNull(items.deletedAt),
+        inArray(
+          items.parentId,
+          matchedParents.map((row) => row.id),
+        ),
+      ),
+    )
+    .all();
+
+  for (const child of children) byId.set(child.id, child);
+
   return [...byId.values()]
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .map((row) => itemSchema.parse(row));
@@ -380,7 +421,7 @@ export interface DoneEntry {
 }
 
 export function getDoneEntries(db: Db, from: string, to: string): DoneEntry[] {
-  return db
+  const entries = db
     .select()
     .from(events)
     .where(
@@ -403,6 +444,65 @@ export function getDoneEntries(db: Db, from: string, to: string): DoneEntry[] {
         },
       ];
     });
+
+  if (!entries.length) return [];
+
+  const topLevelIds = new Set(
+    db
+      .select({ id: items.id })
+      .from(items)
+      .where(
+        and(
+          inArray(
+            items.id,
+            [...new Set(entries.map((entry) => entry.itemId))],
+          ),
+          isNull(items.parentId),
+        ),
+      )
+      .all()
+      .map((row) => row.id),
+  );
+
+  return entries.filter((entry) => topLevelIds.has(entry.itemId));
+}
+
+export function purgeExpiredChildren(
+  db: Db,
+  now = new Date(),
+  retentionDays = 14,
+): number {
+  const cutoff = new Date(now.getTime() - retentionDays * 86_400_000).toISOString();
+  const parentIds = db
+    .select({ id: items.id })
+    .from(items)
+    .where(
+      and(
+        isNull(items.parentId),
+        isNotNull(items.deletedAt),
+        lt(items.deletedAt, cutoff),
+      ),
+    )
+    .all()
+    .map((row) => row.id);
+
+  if (!parentIds.length) return 0;
+
+  const children = db
+    .select()
+    .from(items)
+    .where(inArray(items.parentId, parentIds))
+    .all();
+
+  for (const child of children) {
+    appendEvent(db, {
+      type: 'item.purge',
+      projectId: child.projectId,
+      payload: { itemId: child.id },
+    });
+  }
+
+  return children.length;
 }
 
 export function getStaleItems(db: Db, days: number, now: string): Item[] {
@@ -410,7 +510,14 @@ export function getStaleItems(db: Db, days: number, now: string): Item[] {
   return db
     .select()
     .from(items)
-    .where(and(isNull(items.deletedAt), ne(items.status, 'done'), lt(items.updatedAt, cutoff)))
+    .where(
+      and(
+        isNull(items.deletedAt),
+        isNull(items.parentId),
+        ne(items.status, 'done'),
+        lt(items.updatedAt, cutoff),
+      ),
+    )
     .orderBy(asc(items.updatedAt))
     .all()
     .map((row) => itemSchema.parse(row));
