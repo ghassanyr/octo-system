@@ -142,20 +142,8 @@ function ProjectNavItem({
             }}
             className={({ isActive }) => `nav-link project-link${isActive ? ' active' : ''}`}
           >
-            <span className="project-dot" />
             <span className="truncate">{project.name}</span>
           </NavLink>
-          <button
-            type="button"
-            className="sidebar-project-menu-trigger"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-label={`Actions for ${project.name}`}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            title="Project actions"
-          >
-            <MoreVertical size={14} />
-          </button>
           {sortable && (
             <button
               type="button"
@@ -169,6 +157,21 @@ function ProjectNavItem({
               <GripVertical size={13} />
             </button>
           )}
+          <button
+            type="button"
+            className="sidebar-project-menu-trigger"
+            onClick={(event) => {
+              event.stopPropagation();
+              setMenuOpen((open) => !open);
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            aria-label={`Actions for ${project.name}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            title="Project actions"
+          >
+            <MoreVertical size={14} />
+          </button>
           {menuOpen && (
             <div className="project-menu" role="menu" aria-label={`${project.name} actions`}>
               <button type="button" role="menuitem" onClick={startRename}>
@@ -209,13 +212,12 @@ function ProjectNavItem({
 function ProjectNavPreview({ project }: { project: Project }) {
   return (
     <div className="project-nav-row project-drag-preview is-sortable" aria-hidden="true">
-      <div className="nav-link project-link">
-        <span className="project-dot" />
-        <span className="truncate">{project.name}</span>
-      </div>
       <span className="sidebar-project-handle is-visible">
         <GripVertical size={13} />
       </span>
+      <div className="nav-link project-link">
+        <span className="truncate">{project.name}</span>
+      </div>
     </div>
   );
 }

@@ -266,18 +266,6 @@ button:disabled {
   font-size: 0.92rem;
 }
 
-.project-dot {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--secondary);
-}
-
-.project-dot.archived {
-  background: rgba(var(--dim-rgb), 0.56);
-}
-
 .project-nav-row {
   position: relative;
   display: flex;
@@ -290,7 +278,8 @@ button:disabled {
 }
 
 .project-nav-row.is-sortable > .project-link {
-  padding-right: 58px;
+  padding-left: 28px;
+  padding-right: 32px;
 }
 
 .project-nav-row:not(.is-sortable) > .project-link {
@@ -301,7 +290,6 @@ button:disabled {
 .sidebar-project-menu-trigger {
   position: absolute;
   top: 50%;
-  right: 6px;
   display: grid;
   place-items: center;
   width: 22px;
@@ -318,18 +306,16 @@ button:disabled {
     background var(--fast) var(--ease),
     color var(--fast) var(--ease),
     opacity var(--fast) var(--ease);
+  z-index: 2;
 }
 
 .sidebar-project-handle {
+  left: 6px;
   cursor: grab;
   touch-action: none;
 }
 
 .sidebar-project-menu-trigger {
-  right: 30px;
-}
-
-.project-nav-row:not(.is-sortable) .sidebar-project-menu-trigger {
   right: 6px;
 }
 
@@ -902,6 +888,10 @@ h1:hover .rename-trigger,
     transform var(--normal) var(--ease);
 }
 
+.row.is-menu-open {
+  z-index: 20;
+}
+
 .row.is-dragging {
   z-index: 1;
   border-style: dashed;
@@ -966,7 +956,7 @@ h1:hover .rename-trigger,
   position: absolute;
   top: 44px;
   right: 16px;
-  z-index: 5;
+  z-index: 30;
   display: flex;
   flex-direction: column;
   min-width: 120px;
@@ -1971,12 +1961,17 @@ a.row-title:hover {
     opacity: 1;
   }
 
+  .mobile-sheet .sidebar-project-handle {
+    left: 8px;
+  }
+
   .mobile-sheet .sidebar-project-menu-trigger {
-    right: 38px;
+    right: 8px;
   }
 
   .mobile-sheet .project-nav-row.is-sortable > .project-link {
-    padding-right: 72px;
+    padding-left: 38px;
+    padding-right: 40px;
   }
 
   .mobile-sheet .project-nav-row:not(.is-sortable) > .project-link {

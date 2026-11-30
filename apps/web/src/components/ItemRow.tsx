@@ -400,7 +400,7 @@ export function ItemRow({
   return (
     <li
       ref={setRowRef}
-      className={`row${done ? ' is-done' : ''}${isDragging ? ' is-dragging' : ''}${resolving ? ' is-resolving' : ''}${hasChildren || addingChild ? ' has-subitems' : ''}`}
+      className={`row${done ? ' is-done' : ''}${isDragging ? ' is-dragging' : ''}${resolving ? ' is-resolving' : ''}${hasChildren || addingChild ? ' has-subitems' : ''}${menuOpen ? ' is-menu-open' : ''}`}
       style={style}
       onContextMenu={(event) => {
         if (editing) return;
