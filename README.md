@@ -41,7 +41,7 @@ pnpm dev
 
 To load repeatable demo data for review and search, run `pnpm seed`. It adds two projects and ten entries with completion and stale timestamps relative to the current week; running it again skips entries that already exist.
 
-Shortcuts: `/` focuses capture, `g i` opens Inbox, `g r` opens Review, `Esc` clears the composer, and `Ctrl+Z` (or `Cmd+Z`) undoes the last change in the current scope.
+Shortcuts: `/` focuses capture, `g i` opens Inbox, `g r` opens Review, `Esc` clears the composer, `Ctrl+Z` (or `Cmd+Z`) undoes the last change in the current scope, and `Ctrl+Shift+Z` (or `Ctrl+Y`) redoes it.
 
 ## Running with PM2
 
@@ -115,7 +115,7 @@ OCTO_URL=https://octo.example.com OCTO_PASSWORD=choose-a-password pnpm run backu
 
 ## Sub-items
 
-A top-level entry can have task sub-items, one level deep. Sub-items inherit their parent's project, follow it when it moves, and appear under it in list, search, and filter views. Filters, stale checks, and the weekly review digest consider top-level entries only; matching parents still show their full sub-item list.
+A top-level entry can have task sub-items, one level deep. Sub-items inherit their parent's project, follow it when it moves, and appear under it in list, search, and filter views. The sub-item list stays collapsed until the entry is clicked, while the completion count is always visible. Filters, stale checks, and the weekly review digest consider top-level entries only; matching parents still show their full sub-item list.
 
 Deleting a parent hides its sub-items immediately. Undo brings them back. If the parent stays deleted for two weeks, the sub-items are purged permanently by a reserved `item.purge` event that keeps projection rebuilds consistent.
 

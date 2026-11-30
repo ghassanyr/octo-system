@@ -20,6 +20,7 @@ import {
   getStaleItems,
   listItems,
   listProjects,
+  redoLast,
   reorderProjects,
   restoreProject,
   searchItems,
@@ -164,6 +165,11 @@ export async function apiRoutes(app: FastifyInstance, options: ApiRouteOptions) 
   app.post('/api/undo', async (request) => {
     const body = (request.body ?? {}) as { projectId?: string | null };
     return undoLast(db, body.projectId);
+  });
+
+  app.post('/api/redo', async (request) => {
+    const body = (request.body ?? {}) as { projectId?: string | null };
+    return redoLast(db, body.projectId);
   });
 
   app.get('/api/review/digest', async (request) => {

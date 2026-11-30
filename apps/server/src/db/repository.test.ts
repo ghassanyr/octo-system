@@ -9,6 +9,7 @@ import {
   getStaleItems,
   listItems,
   purgeExpiredChildren,
+  redoLast,
   searchItems,
   setOrderMode,
   undoLast,
@@ -111,6 +112,41 @@ describe('event log and projection', () => {
 
     expect(undoLast(db, project.id)).not.toBeNull();
     expect(getItem(db, ids[0]!)?.deletedAt).toBeTruthy();
+  });
+
+  it('redoes the most recent undone action', () => {
+    const project = createProject(db, { name: 'Delta', slug: 'delta' });
+    const itemId = randomUUID();
+
+    appendEvent(db, {
+      type: 'item.add',
+      projectId: project.id,
+      payload: { itemId, kind: 'task', title: 'Ship it' },
+    });
+    appendEvent(db, {
+      type: 'item.status',
+      projectId: project.id,
+      payload: { itemId, status: 'done', title: 'Ship it' },
+    });
+    expect(getItem(db, itemId)?.status).toBe('done');
+
+    expect(undoLast(db, project.id)).not.toBeNull();
+    expect(getItem(db, itemId)?.status).toBe('open');
+
+    expect(redoLast(db, project.id)).not.toBeNull();
+    expect(getItem(db, itemId)?.status).toBe('done');
+
+    expect(undoLast(db, project.id)).not.toBeNull();
+    expect(getItem(db, itemId)?.status).toBe('open');
+    expect(redoLast(db, project.id)).not.toBeNull();
+    expect(getItem(db, itemId)?.status).toBe('done');
+
+    appendEvent(db, {
+      type: 'item.edit',
+      projectId: project.id,
+      payload: { itemId, title: 'Ship it now' },
+    });
+    expect(redoLast(db, project.id)).toBeNull();
   });
 
   it('restores status and order from generated undo metadata', () => {

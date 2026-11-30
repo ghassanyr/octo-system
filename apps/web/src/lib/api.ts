@@ -97,6 +97,12 @@ export const api = {
       body: JSON.stringify({ projectId: projectId ?? null }),
     }),
 
+  redo: (projectId?: string | null) =>
+    request<EventRecord | null>('/redo', {
+      method: 'POST',
+      body: JSON.stringify({ projectId: projectId ?? null }),
+    }),
+
   digest: (range?: DigestRange) => {
     const params = new URLSearchParams();
     if (range) {

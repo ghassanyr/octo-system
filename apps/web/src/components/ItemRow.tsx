@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
@@ -235,7 +236,9 @@ export function ItemRow({
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(item.title);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(item.body ?? '');
   const [addingChild, setAddingChild] = useState(false);
   const [childDraft, setChildDraft] = useState('');
   const rowRef = useRef<HTMLLIElement | null>(null);
@@ -342,6 +345,43 @@ export function ItemRow({
     setEditing(false);
   }
 
+  function startNote() {
+    setNoteDraft(item.body ?? '');
+    setNoteOpen(true);
+  }
+
+  function closeNote() {
+    setNoteOpen(false);
+  }
+
+  function saveNote() {
+    const next = noteDraft.trim();
+    setNoteOpen(false);
+    if (next === (item.body ?? '')) return;
+
+    events.mutate({
+      type: 'item.edit',
+      projectId: item.projectId,
+      payload: { itemId: item.id, body: next || null },
+    });
+  }
+
+  function submitNote(event: FormEvent) {
+    event.preventDefault();
+    saveNote();
+  }
+
+  function toggleExpanded() {
+    if (hasChildren) setCollapsed((value) => !value);
+  }
+
+  function handleBodyClick(event: ReactMouseEvent<HTMLDivElement>) {
+    if (editing || !hasChildren) return;
+    const target = event.target as HTMLElement;
+    if (target.closest('button, a, input, textarea, select, form')) return;
+    toggleExpanded();
+  }
+
   function startAddChild() {
     setCollapsed(false);
     setAddingChild(true);
@@ -400,7 +440,7 @@ export function ItemRow({
   return (
     <li
       ref={setRowRef}
-      className={`row${done ? ' is-done' : ''}${isDragging ? ' is-dragging' : ''}${resolving ? ' is-resolving' : ''}${hasChildren || addingChild ? ' has-subitems' : ''}${menuOpen ? ' is-menu-open' : ''}`}
+      className={`row${done ? ' is-done' : ''}${isDragging ? ' is-dragging' : ''}${resolving ? ' is-resolving' : ''}${hasChildren || addingChild ? ' has-subitems' : ''}${noteOpen ? ' has-note' : ''}${menuOpen ? ' is-menu-open' : ''}`}
       style={style}
       onContextMenu={(event) => {
         if (editing) return;
@@ -425,40 +465,54 @@ export function ItemRow({
         </button>
       )}
 
-      {item.kind === 'task' ? (
+      <div className="row-leading">
+        {item.kind === 'task' ? (
+          <button
+            type="button"
+            className={`check${done ? ' checked' : ''}`}
+            onClick={cycleStatus}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setMenuOpen(true);
+            }}
+            aria-label={`Status: ${item.status}. Click to cycle.`}
+            aria-pressed={done}
+            aria-haspopup="menu"
+          >
+            <Check size={13} strokeWidth={3} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="kind-button-row"
+            onClick={cycleStatus}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setMenuOpen(true);
+            }}
+            aria-label={`Status: ${item.status}. Click to cycle.`}
+            aria-haspopup="menu"
+          >
+            <KindIcon size={16} />
+          </button>
+        )}
         <button
           type="button"
-          className={`check${done ? ' checked' : ''}`}
-          onClick={cycleStatus}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            setMenuOpen(true);
-          }}
-          aria-label={`Status: ${item.status}. Click to cycle.`}
-          aria-pressed={done}
-          aria-haspopup="menu"
+          className="subitem-add-trigger icon-button ghost"
+          onClick={startAddChild}
+          aria-label="Add sub-item"
+          title="Add sub-item"
         >
-          <Check size={13} strokeWidth={3} />
+          <ListPlus size={15} />
         </button>
-      ) : (
-        <button
-          type="button"
-          className="kind-button-row"
-          onClick={cycleStatus}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            setMenuOpen(true);
-          }}
-          aria-label={`Status: ${item.status}. Click to cycle.`}
-          aria-haspopup="menu"
-        >
-          <KindIcon size={16} />
-        </button>
-      )}
+      </div>
 
-      <div className={`row-body${editing ? ' is-editing' : ''}`}>
+      <div
+        className={`row-body${editing ? ' is-editing' : ''}${hasChildren ? ' is-expandable' : ''}`}
+        onClick={handleBodyClick}
+      >
         {editing ? (
           <form className="row-rename" onSubmit={submitRename}>
             <input
@@ -499,7 +553,10 @@ export function ItemRow({
               <button
                 type="button"
                 className="subitem-toggle"
-                onClick={() => setCollapsed((value) => !value)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  toggleExpanded();
+                }}
                 aria-expanded={expanded}
                 aria-label={expanded ? 'Collapse sub-items' : 'Expand sub-items'}
               >
@@ -516,7 +573,7 @@ export function ItemRow({
             )}
           </div>
         )}
-        {!editing && item.kind === 'note' && item.body && item.body !== item.title && (
+        {!editing && item.body && item.body !== item.title && (
           <span className="row-note">{item.body}</span>
         )}
         <RowMeta item={item} subItems={subItems} />
@@ -541,12 +598,13 @@ export function ItemRow({
         </select>
         <button
           type="button"
-          className="icon-button ghost"
-          onClick={startAddChild}
-          aria-label="Add sub-item"
-          title="Add sub-item"
+          className={`icon-button ghost${noteOpen ? ' is-active' : ''}`}
+          onClick={() => (noteOpen ? closeNote() : startNote())}
+          aria-label={noteOpen ? 'Close note' : 'Edit note'}
+          aria-expanded={noteOpen}
+          title="Note"
         >
-          <ListPlus size={15} />
+          <StickyNote size={15} />
         </button>
         <button
           type="button"
@@ -561,6 +619,38 @@ export function ItemRow({
           <Trash2 size={15} />
         </button>
       </div>
+
+      {noteOpen && (
+        <form className="row-note-editor" onSubmit={submitNote}>
+          <textarea
+            autoFocus
+            value={noteDraft}
+            onChange={(event) => setNoteDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                closeNote();
+              }
+            }}
+            placeholder="Add a note or description"
+            aria-label="Entry note"
+            rows={2}
+          />
+          <div className="row-note-actions">
+            <button type="submit" className="icon-button ghost" aria-label="Save note">
+              <Check size={14} />
+            </button>
+            <button
+              type="button"
+              className="icon-button ghost"
+              onClick={closeNote}
+              aria-label="Cancel note"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </form>
+      )}
 
       {menuOpen && (
         <div className="status-menu" role="menu" aria-label="Set status">

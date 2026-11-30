@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useUndo } from './useUndo';
+import { useRedo } from './useRedo';
 
 const CHORD_TIMEOUT = 900;
 
@@ -13,6 +14,7 @@ export function useShortcuts() {
   const location = useLocation();
   const projectId = location.pathname.match(/^\/p\/([^/]+)/)?.[1] ?? null;
   const undo = useUndo(projectId);
+  const redo = useRedo(projectId);
   const chordArmed = useRef(false);
   const chordTimer = useRef<number | null>(null);
 
@@ -44,6 +46,17 @@ export function useShortcuts() {
         if (typing) return;
         event.preventDefault();
         undo.mutate();
+        return;
+      }
+
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        ((event.shiftKey && event.key.toLowerCase() === 'z') ||
+          (!event.shiftKey && event.key.toLowerCase() === 'y'))
+      ) {
+        if (typing) return;
+        event.preventDefault();
+        redo.mutate();
         return;
       }
 
@@ -82,5 +95,5 @@ export function useShortcuts() {
       window.removeEventListener('keydown', onKeyDown);
       disarm();
     };
-  }, [navigate, undo.mutate]);
+  }, [navigate, undo.mutate, redo.mutate]);
 }

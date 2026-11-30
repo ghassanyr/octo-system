@@ -58,7 +58,7 @@ export function renderProjectMarkdown(
   lines.push('', '## History', '');
   if (projectEvents.length === 0) lines.push('_No events yet._');
   for (const event of projectEvents) {
-    lines.push(`- ${event.createdAt.slice(0, 16).replace('T', ' ')} — ${describe(event)}`);
+    lines.push(`- ${event.createdAt.slice(0, 16).replace('T', ' ')} - ${describe(event)}`);
   }
 
   return `${lines.join('\n')}\n`;

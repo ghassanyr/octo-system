@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, Check, Pencil, RotateCcw, Search, Undo2, X } from 'lucide-react';
+import { Archive, Check, Pencil, Redo2, RotateCcw, Search, Undo2, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { OrderMode, Project } from '@octo/shared';
 import { Composer } from '../components/Composer';
@@ -11,6 +11,7 @@ import { useToast } from '../components/Toasts';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
 import { useEvents } from '../lib/useEvents';
+import { useRedo } from '../lib/useRedo';
 import { useUndo } from '../lib/useUndo';
 
 export function ProjectPage() {
@@ -27,6 +28,7 @@ export function ProjectPage() {
   });
   const events = useEvents();
   const undo = useUndo(projectId);
+  const redo = useRedo(projectId);
   const [filter, setFilter] = useState<StreamFilter>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(false);
@@ -39,6 +41,7 @@ export function ProjectPage() {
     enabled: searching,
   });
   const visibleItems = searching ? results.data : items.data;
+  const entryCount = (visibleItems ?? []).filter((item) => item.parentId === null).length;
   const isLoading = projects.isPending || (searching ? results.isPending : items.isPending);
   const error = projects.error ?? (searching ? results.error : items.error);
 
@@ -229,7 +232,17 @@ export function ProjectPage() {
               <Undo2 size={14} />
               Undo
             </button>
-            <span>{visibleItems?.length ?? 0} entries</span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => redo.mutate()}
+              disabled={redo.isPending}
+              title="Redo last undone action (Ctrl+Shift+Z)"
+            >
+              <Redo2 size={14} />
+              Redo
+            </button>
+            <span>{entryCount} entries</span>
           </div>
         </div>
         <label className="search-field project-search">

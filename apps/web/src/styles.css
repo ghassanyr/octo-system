@@ -334,6 +334,11 @@ button:disabled {
   color: var(--text);
 }
 
+.sidebar-project-handle:active,
+.sidebar-project-menu-trigger:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
 .sidebar-project-handle:active {
   cursor: grabbing;
 }
@@ -1181,8 +1186,80 @@ a.row-title:hover {
   color: var(--muted);
 }
 
-.row.has-subitems {
+.row.has-subitems,
+.row.has-note {
   flex-wrap: wrap;
+}
+
+.row-leading {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.subitem-add-trigger {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  color: var(--muted);
+  opacity: 0.62;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    opacity var(--fast) var(--ease);
+}
+
+.row:hover .subitem-add-trigger,
+.row:focus-within .subitem-add-trigger,
+.subitem-add-trigger:focus-visible {
+  opacity: 1;
+}
+
+.row-body.is-expandable {
+  cursor: pointer;
+}
+
+.icon-button.is-active {
+  background: rgba(var(--plum-soft-rgb), 0.32);
+  color: var(--highlight);
+}
+
+.row-note-editor {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.row-note-editor textarea {
+  min-width: 0;
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: rgba(var(--light-rgb), 0.04);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  outline: none;
+  resize: vertical;
+}
+
+.row-note-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.row-note-actions .icon-button {
+  width: 26px;
+  height: 26px;
 }
 
 .row-title-line {
@@ -1993,6 +2070,7 @@ a.row-title:hover {
 @media (hover: none) {
   .row-actions,
   .subitem-actions,
+  .subitem-add-trigger,
   .rename-trigger,
   .sidebar-project-handle,
   .sidebar-project-menu-trigger {

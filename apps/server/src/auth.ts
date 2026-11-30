@@ -27,7 +27,7 @@ function loginPage(error = ''): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#221526" />
-    <title>Octo — Sign in</title>
+    <title>Octo - Sign in</title>
     <style>
       :root {
         color-scheme: dark;

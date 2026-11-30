@@ -297,6 +297,43 @@ export function undoLast(db: Db, projectId?: string | null): EventRecord | null 
   return null;
 }
 
+export function redoLast(db: Db, projectId?: string | null): EventRecord | null {
+  const condition: SQL | undefined =
+    projectId === undefined
+      ? undefined
+      : projectId === null
+        ? isNull(events.projectId)
+        : eq(events.projectId, projectId);
+
+  const latest = db
+    .select()
+    .from(events)
+    .where(condition)
+    .orderBy(desc(events.createdAt), desc(sql`events.rowid`))
+    .get();
+
+  if (!latest || !latest.isUndo || latest.undoneEventId) return null;
+
+  const undoEvent = eventRecordSchema.parse(latest);
+  const originalRow = db
+    .select()
+    .from(events)
+    .where(eq(events.undoneEventId, undoEvent.id))
+    .orderBy(desc(events.createdAt), desc(sql`events.rowid`))
+    .get();
+  if (!originalRow) return null;
+
+  const original = eventRecordSchema.parse(originalRow);
+  const redoEvent = appendEvent(db, {
+    type: original.type,
+    projectId: original.projectId,
+    payload: original.payload,
+  } as unknown as EventInput);
+
+  db.update(events).set({ undoneEventId: redoEvent.id }).where(eq(events.id, undoEvent.id)).run();
+  return redoEvent;
+}
+
 export interface ListItemsOptions {
   projectId?: string | null;
   includeDeleted?: boolean;

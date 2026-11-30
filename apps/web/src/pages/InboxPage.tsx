@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { RotateCcw, Search, Undo2 } from 'lucide-react';
+import { Redo2, RotateCcw, Search, Undo2 } from 'lucide-react';
 import type { OrderMode } from '@octo/shared';
 import { Composer } from '../components/Composer';
 import type { StreamFilter } from '../components/FilterBar';
@@ -9,6 +9,7 @@ import { useToast } from '../components/Toasts';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
 import { useEvents } from '../lib/useEvents';
+import { useRedo } from '../lib/useRedo';
 import { useUndo } from '../lib/useUndo';
 
 export function InboxPage() {
@@ -17,6 +18,7 @@ export function InboxPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const undo = useUndo(null);
+  const redo = useRedo(null);
   const events = useEvents();
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const inbox = useQuery({ queryKey: keys.inbox, queryFn: api.inbox });
@@ -46,6 +48,7 @@ export function InboxPage() {
 
   const searching = search.trim().length > 0;
   const items = searching ? results.data : inbox.data;
+  const entryCount = (items ?? []).filter((item) => item.parentId === null).length;
   const isLoading = searching ? results.isPending : inbox.isPending;
   const error = projects.error ?? (searching ? results.error : inbox.error);
   const manual = order.data?.orderMode === 'manual';
@@ -122,7 +125,17 @@ export function InboxPage() {
               <Undo2 size={14} />
               Undo
             </button>
-            <span>{items?.length ?? 0} entries</span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => redo.mutate()}
+              disabled={redo.isPending}
+              title="Redo last undone action (Ctrl+Shift+Z)"
+            >
+              <Redo2 size={14} />
+              Redo
+            </button>
+            <span>{entryCount} entries</span>
           </div>
         </div>
         <Stream
