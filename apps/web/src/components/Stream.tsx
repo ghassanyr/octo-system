@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   DndContext,
   DragOverlay,
@@ -217,9 +218,13 @@ export function Stream({
           >
             {rows}
           </SortableContext>
-          <DragOverlay dropAnimation={null}>
-            {activeItem ? <ItemRowPreview item={activeItem} /> : null}
-          </DragOverlay>
+          {typeof document !== 'undefined' &&
+            createPortal(
+              <DragOverlay dropAnimation={null}>
+                {activeItem ? <ItemRowPreview item={activeItem} /> : null}
+              </DragOverlay>,
+              document.body,
+            )}
         </DndContext>
       ) : (
         rows

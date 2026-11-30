@@ -1,11 +1,13 @@
 import type { FastifyInstance } from 'fastify';
 import {
   eventInputSchema,
+  orderSettingSchema,
   projectInputSchema,
   projectPatchSchema,
   type EventInput,
 } from '@octo/shared';
 import type { Db } from '../db/client.js';
+import { getInboxOrderMode, setInboxOrderMode } from '../db/settings.js';
 import {
   appendEvent,
   archiveProject,
@@ -77,6 +79,15 @@ export async function apiRoutes(app: FastifyInstance, options: ApiRouteOptions) 
     const params = request.params as { id: string };
     if (!getProject(db, params.id)) return reply.code(404).send({ error: 'Project not found' });
     return restoreProject(db, params.id);
+  });
+
+  app.get('/api/inbox/order', async () => ({ orderMode: getInboxOrderMode(db) }));
+
+  app.patch('/api/inbox/order', async (request, reply) => {
+    const parsed = orderSettingSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid order mode' });
+    setInboxOrderMode(db, parsed.data.orderMode);
+    return { orderMode: parsed.data.orderMode };
   });
 
   app.get('/api/inbox', async () => listItems(db, { projectId: null }));

@@ -1,6 +1,7 @@
 export const keys = {
   projects: ['projects'] as const,
   inbox: ['inbox'] as const,
+  inboxOrder: ['inbox-order'] as const,
   projectItems: (projectId: string) => ['items', projectId] as const,
   digest: ['digest'] as const,
   digestRange: (from: string, to: string) => ['digest', from, to] as const,

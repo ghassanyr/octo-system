@@ -4,7 +4,7 @@ A self-hosted, single-user project log. Multiple projects, one append-only strea
 
 ## Status
 
-Milestone M6 (harden and ship) is complete. The built web app is served by the API on one port, password auth is available, and backup/restore scripts are documented. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`.
+Milestone M6 (harden and ship) is complete. The built web app is served by the API on one port, password auth is available, and backup/restore scripts are documented. Entries can be dragged into order in projects and in the Inbox. Changes acknowledge immediately, settle with short transitions, and respect reduced-motion settings. Empty and error states are explicit, mutations report through toasts, and keyboard shortcuts cover `/`, `g i`, `g r`, `Esc`, and `Ctrl+Z`.
 
 ## Quick start with Docker
 
@@ -118,7 +118,7 @@ OCTO_URL=https://octo.example.com OCTO_PASSWORD=choose-a-password pnpm run backu
 - `projects`: names, slugs, archive state, and chronological or manual order.
 - `events`: the append-only source of truth. Every capture, status change, move, tag edit, and undo is an event.
 - `items`: a rebuildable projection of the latest event state for fast views.
-- `settings`: per-project state such as `undoneEventId` and stale snoozes.
+- `settings`: small key/value state such as the Inbox display order.
 - Restoring a snapshot deletes and rebuilds all four tables in one transaction.
 
 ## Checks

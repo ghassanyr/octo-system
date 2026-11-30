@@ -117,6 +117,7 @@ export function useEvents() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ predicate: isItemQuery });
+      void queryClient.invalidateQueries({ queryKey: keys.inboxOrder });
       void queryClient.invalidateQueries({ queryKey: keys.digest });
       void queryClient.invalidateQueries({ queryKey: keys.stale });
     },

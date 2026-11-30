@@ -1,4 +1,11 @@
-import type { EventInput, EventRecord, Item, OrderMode, Project } from '@octo/shared';
+import type {
+  EventInput,
+  EventRecord,
+  Item,
+  OrderMode,
+  OrderSetting,
+  Project,
+} from '@octo/shared';
 
 export interface DigestEntry {
   itemId: string;
@@ -58,6 +65,12 @@ export const api = {
   restoreProject: (id: string) => request<Project>(`/projects/${id}/restore`, { method: 'POST' }),
 
   inbox: () => request<Item[]>('/inbox'),
+  inboxOrder: () => request<OrderSetting>('/inbox/order'),
+  setInboxOrder: (orderMode: OrderMode) =>
+    request<OrderSetting>('/inbox/order', {
+      method: 'PATCH',
+      body: JSON.stringify({ orderMode }),
+    }),
   projectItems: (projectId: string) => request<Item[]>(`/projects/${projectId}/items`),
   search: (query: string, projectId?: string | null) => {
     const params = new URLSearchParams({ q: query });

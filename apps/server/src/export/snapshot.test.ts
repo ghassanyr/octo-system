@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createDatabase } from '../db/client.js';
 import { appendEvent, createProject, importSnapshot, listItems } from '../db/repository.js';
+import { getInboxOrderMode } from '../db/settings.js';
 import { buildSnapshot, snapshotToZip, zipToSnapshot } from './snapshot.js';
 
 describe('export and import', () => {
@@ -35,6 +36,43 @@ describe('export and import', () => {
 
       expect(listItems(target.db, { projectId: project.id })).toEqual(
         listItems(source.db, { projectId: project.id }),
+      );
+    } finally {
+      source.close();
+      target.close();
+    }
+  });
+
+  it('keeps a manual inbox order after a restore', () => {
+    const source = createDatabase(':memory:');
+    const target = createDatabase(':memory:');
+
+    try {
+      const ids = ['A', 'B', 'C'].map(() => randomUUID());
+      for (const [index, itemId] of ids.entries()) {
+        appendEvent(source.db, {
+          type: 'item.add',
+          projectId: null,
+          payload: { itemId, kind: 'task', title: `Inbox ${index + 1}` },
+        });
+      }
+
+      const original = listItems(source.db, { projectId: null }).map((item) => item.id);
+      appendEvent(source.db, {
+        type: 'item.reorder',
+        projectId: null,
+        payload: {
+          itemId: original[0]!,
+          beforeId: original[2]!,
+          afterId: null,
+        },
+      });
+
+      importSnapshot(target.db, buildSnapshot(source.db));
+
+      expect(getInboxOrderMode(target.db)).toBe('manual');
+      expect(listItems(target.db, { projectId: null }).map((item) => item.id)).toEqual(
+        listItems(source.db, { projectId: null }).map((item) => item.id),
       );
     } finally {
       source.close();

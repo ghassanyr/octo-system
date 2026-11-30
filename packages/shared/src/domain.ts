@@ -10,6 +10,9 @@ export type ProjectStatus = z.infer<typeof projectStatusSchema>;
 export const orderModeSchema = z.enum(['chronological', 'manual']);
 export type OrderMode = z.infer<typeof orderModeSchema>;
 
+export const orderSettingSchema = z.object({ orderMode: orderModeSchema });
+export type OrderSetting = z.infer<typeof orderSettingSchema>;
+
 export const projectSchema = z.object({
   id: idSchema,
   name: z.string().min(1),
@@ -70,6 +73,8 @@ export const itemReorderPayloadSchema = z.object({
   beforeId: idSchema.nullable().optional(),
   afterId: idSchema.nullable().optional(),
   previousRank: z.string().optional(),
+  ranks: z.record(z.string(), z.string()).optional(),
+  previousRanks: z.record(z.string(), z.string()).optional(),
 });
 export type ItemReorderPayload = z.infer<typeof itemReorderPayloadSchema>;
 

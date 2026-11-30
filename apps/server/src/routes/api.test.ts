@@ -197,4 +197,72 @@ describe('project and capture API', () => {
       await app.close();
     }
   });
+
+  it('reorders inbox entries and can reset to newest first', async () => {
+    const app = await buildApp({ dbPath: ':memory:' });
+
+    try {
+      const initialOrder = await app.inject({ method: 'GET', url: '/api/inbox/order' });
+      expect(initialOrder.json<{ orderMode: string }>()).toEqual({ orderMode: 'chronological' });
+
+      const ids = ['A', 'B', 'C'].map(() => randomUUID());
+      for (const [index, itemId] of ids.entries()) {
+        const response = await app.inject({
+          method: 'POST',
+          url: '/api/events',
+          payload: {
+            type: 'item.add',
+            projectId: null,
+            payload: { itemId, kind: 'task', title: `Inbox ${index + 1}` },
+          },
+        });
+        expect(response.statusCode).toBe(200);
+      }
+
+      const before = await app.inject({ method: 'GET', url: '/api/inbox' });
+      const original = before.json<{ id: string }[]>().map((item) => item.id);
+      expect(original).toHaveLength(3);
+
+      const reordered = await app.inject({
+        method: 'POST',
+        url: '/api/events',
+        payload: {
+          type: 'item.reorder',
+          projectId: null,
+          payload: {
+            itemId: original[0]!,
+            beforeId: original[2]!,
+            afterId: null,
+          },
+        },
+      });
+      expect(reordered.statusCode).toBe(200);
+
+      const order = await app.inject({ method: 'GET', url: '/api/inbox/order' });
+      expect(order.json<{ orderMode: string }>()).toEqual({ orderMode: 'manual' });
+
+      const manual = await app.inject({ method: 'GET', url: '/api/inbox' });
+      expect(manual.json<{ id: string }[]>().map((item) => item.id)).toEqual([
+        original[1],
+        original[2],
+        original[0],
+      ]);
+
+      await app.inject({ method: 'POST', url: '/api/undo', payload: { projectId: null } });
+      const undone = await app.inject({ method: 'GET', url: '/api/inbox' });
+      expect(undone.json<{ id: string }[]>().map((item) => item.id)).toEqual(original);
+
+      const reset = await app.inject({
+        method: 'PATCH',
+        url: '/api/inbox/order',
+        payload: { orderMode: 'chronological' },
+      });
+      expect(reset.json<{ orderMode: string }>()).toEqual({ orderMode: 'chronological' });
+
+      const chronological = await app.inject({ method: 'GET', url: '/api/inbox' });
+      expect(chronological.json<{ id: string }[]>().map((item) => item.id)).toEqual(original);
+    } finally {
+      await app.close();
+    }
+  });
 });

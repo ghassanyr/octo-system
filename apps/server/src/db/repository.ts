@@ -32,6 +32,7 @@ import {
 import type { Db } from './client.js';
 import { applyEvent, prepareInput, rebuildProjection } from './projection.js';
 import { events, items, projects, settings } from './schema.js';
+import { getInboxOrderMode, setInboxOrderMode } from './settings.js';
 
 export interface CreateProjectInput {
   name: string;
@@ -133,6 +134,9 @@ export function appendEvent(
   db.transaction((tx) => {
     tx.insert(events).values({ ...record, payload: record.payload }).run();
     applyEvent(tx as Db, record);
+    if (record.type === 'item.reorder' && record.projectId === null && !options.isUndo) {
+      setInboxOrderMode(tx as Db, 'manual');
+    }
   });
 
   return record;
@@ -159,14 +163,19 @@ function inverseOf(event: EventRecord): EventInput | null {
           title: event.payload.title,
         },
       };
-    case 'item.reorder':
-      return event.payload.previousRank
-        ? {
-            type: 'item.reorder',
-            projectId: event.projectId,
-            payload: { itemId, rank: event.payload.previousRank },
-          }
-        : null;
+    case 'item.reorder': {
+      const { previousRank, previousRanks } = event.payload;
+      if (!previousRank && !previousRanks) return null;
+      return {
+        type: 'item.reorder',
+        projectId: event.projectId,
+        payload: {
+          itemId,
+          ...(previousRank ? { rank: previousRank } : {}),
+          ...(previousRanks ? { ranks: previousRanks } : {}),
+        },
+      };
+    }
     case 'item.edit':
       return event.payload.previous
         ? {
@@ -244,12 +253,14 @@ export function listItems(db: Db, options: ListItemsOptions = {}): Item[] {
         : []),
     ...(options.includeDeleted ? [] : [isNull(items.deletedAt)]),
   ];
+  const orderMode =
+    options.orderMode ?? (options.projectId === null ? getInboxOrderMode(db) : undefined);
 
   return db
     .select()
     .from(items)
     .where(conditions.length ? and(...conditions) : undefined)
-    .orderBy(options.orderMode === 'manual' ? asc(items.rank) : desc(items.createdAt))
+    .orderBy(orderMode === 'manual' ? asc(items.rank) : desc(items.createdAt))
     .all()
     .map((row) => itemSchema.parse(row));
 }
