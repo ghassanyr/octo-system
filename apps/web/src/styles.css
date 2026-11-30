@@ -276,6 +276,83 @@ button:disabled {
   background: rgba(var(--dim-rgb), 0.56);
 }
 
+.project-nav-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+}
+
+.project-nav-row > .project-link {
+  min-width: 0;
+  flex: 1;
+}
+
+.project-nav-row.is-sortable > .project-link {
+  padding-right: 34px;
+}
+
+.sidebar-project-handle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: grab;
+  opacity: 0;
+  touch-action: none;
+  transform: translateY(-50%);
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    opacity var(--fast) var(--ease);
+}
+
+.project-nav-row:hover .sidebar-project-handle,
+.project-nav-row:focus-within .sidebar-project-handle,
+.sidebar-project-handle.is-visible {
+  opacity: 1;
+}
+
+.sidebar-project-handle:hover {
+  background: rgba(var(--plum-soft-rgb), 0.32);
+  color: var(--text);
+}
+
+.sidebar-project-handle:active {
+  cursor: grabbing;
+}
+
+.sidebar-project-handle:disabled,
+.project-nav-row:hover .sidebar-project-handle:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.project-nav-row.is-dragging > .project-link {
+  opacity: 0.35;
+}
+
+.project-drag-preview {
+  animation: none;
+  transform: rotate(-0.75deg) scale(1.02);
+}
+
+.project-drag-preview > .project-link {
+  border: 1px solid var(--highlight);
+  background: var(--surface);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.42);
+  color: var(--text);
+  cursor: grabbing;
+  pointer-events: none;
+}
+
 .truncate {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1614,6 +1691,12 @@ a.row-title:hover {
     min-height: 44px;
   }
 
+  .mobile-sheet .sidebar-project-handle {
+    width: 28px;
+    height: 34px;
+    opacity: 1;
+  }
+
   @keyframes sheet-in {
     from {
       opacity: 0;
@@ -1628,7 +1711,8 @@ a.row-title:hover {
 
 @media (hover: none) {
   .row-actions,
-  .rename-trigger {
+  .rename-trigger,
+  .sidebar-project-handle {
     opacity: 1;
   }
 }

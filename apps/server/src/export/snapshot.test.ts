@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createDatabase } from '../db/client.js';
-import { appendEvent, createProject, importSnapshot, listItems } from '../db/repository.js';
+import {
+  appendEvent,
+  createProject,
+  importSnapshot,
+  listItems,
+  listProjects,
+  reorderProjects,
+} from '../db/repository.js';
 import { getInboxOrderMode } from '../db/settings.js';
 import { buildSnapshot, snapshotToZip, zipToSnapshot } from './snapshot.js';
 
@@ -37,6 +44,29 @@ describe('export and import', () => {
       expect(listItems(target.db, { projectId: project.id })).toEqual(
         listItems(source.db, { projectId: project.id }),
       );
+    } finally {
+      source.close();
+      target.close();
+    }
+  });
+
+  it('keeps the project sidebar order after a restore', () => {
+    const source = createDatabase(':memory:');
+    const target = createDatabase(':memory:');
+
+    try {
+      for (const name of ['Alpha', 'Beta', 'Gamma']) {
+        createProject(source.db, { name, slug: name.toLowerCase() });
+      }
+
+      const reversed = listProjects(source.db)
+        .map((project) => project.id)
+        .reverse();
+      reorderProjects(source.db, reversed);
+
+      importSnapshot(target.db, buildSnapshot(source.db));
+
+      expect(listProjects(target.db).map((project) => project.id)).toEqual(reversed);
     } finally {
       source.close();
       target.close();

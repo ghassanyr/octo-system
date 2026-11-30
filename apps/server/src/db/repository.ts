@@ -32,7 +32,12 @@ import {
 import type { Db } from './client.js';
 import { applyEvent, prepareInput, rebuildProjection } from './projection.js';
 import { events, items, projects, settings } from './schema.js';
-import { getInboxOrderMode, setInboxOrderMode } from './settings.js';
+import {
+  getInboxOrderMode,
+  getProjectOrder,
+  setInboxOrderMode,
+  setProjectOrder,
+} from './settings.js';
 
 export interface CreateProjectInput {
   name: string;
@@ -58,12 +63,38 @@ export function createProject(db: Db, input: CreateProjectInput): Project {
 }
 
 export function listProjects(db: Db): Project[] {
-  return db
+  const rows = db
     .select()
     .from(projects)
     .orderBy(asc(projects.createdAt))
     .all()
     .map((row) => projectSchema.parse(row));
+  const order = getProjectOrder(db);
+  if (!order.length) return rows;
+
+  const byId = new Map(rows.map((project) => [project.id, project]));
+  const ordered: Project[] = [];
+  const seen = new Set<string>();
+
+  for (const id of order) {
+    const project = byId.get(id);
+    if (project && !seen.has(id)) {
+      ordered.push(project);
+      seen.add(id);
+    }
+  }
+
+  return [...ordered, ...rows.filter((project) => !seen.has(project.id))];
+}
+
+export function reorderProjects(db: Db, projectIds: string[]): Project[] {
+  const existing = listProjects(db).map((project) => project.id);
+  const known = new Set(existing);
+  const requested = [...new Set(projectIds)].filter((id) => known.has(id));
+  const requestedSet = new Set(requested);
+  const rest = existing.filter((id) => !requestedSet.has(id));
+  setProjectOrder(db, [...requested, ...rest]);
+  return listProjects(db);
 }
 
 export function getProject(db: Db, id: string): Project | null {

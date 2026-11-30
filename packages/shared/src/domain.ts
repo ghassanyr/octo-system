@@ -13,6 +13,9 @@ export type OrderMode = z.infer<typeof orderModeSchema>;
 export const orderSettingSchema = z.object({ orderMode: orderModeSchema });
 export type OrderSetting = z.infer<typeof orderSettingSchema>;
 
+export const projectOrderSchema = z.object({ projectIds: z.array(idSchema) });
+export type ProjectOrder = z.infer<typeof projectOrderSchema>;
+
 export const projectSchema = z.object({
   id: idSchema,
   name: z.string().min(1),

@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, CalendarCheck2, FolderClosed, Inbox, Plus, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import type { Project } from '@octo/shared';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
 import { useShortcuts } from '../lib/useShortcuts';
+import { ProjectNavList } from './ProjectNav';
 import { useToast } from './Toasts';
 
 export function Layout() {
@@ -41,9 +43,53 @@ export function Layout() {
     },
   });
 
+  const reorder = useMutation({
+    mutationFn: (projectIds: string[]) => api.reorderProjects(projectIds),
+    onMutate: async (projectIds) => {
+      await queryClient.cancelQueries({ queryKey: keys.projects });
+      const previous = queryClient.getQueryData<Project[]>(keys.projects);
+      if (previous) {
+        const byId = new Map(previous.map((project) => [project.id, project]));
+        const ordered = projectIds.flatMap((id) => {
+          const project = byId.get(id);
+          return project ? [project] : [];
+        });
+        const seen = new Set(ordered.map((project) => project.id));
+        queryClient.setQueryData(keys.projects, [
+          ...ordered,
+          ...previous.filter((project) => !seen.has(project.id)),
+        ]);
+      }
+      return { previous };
+    },
+    onSuccess: (orderedProjects) => {
+      queryClient.setQueryData(keys.projects, orderedProjects);
+    },
+    onError: (error, _projectIds, context) => {
+      if (context?.previous) queryClient.setQueryData(keys.projects, context.previous);
+      toast.push({
+        title: 'Could not save project order',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
+    },
+  });
+
   function submit(event: FormEvent) {
     event.preventDefault();
     if (name.trim()) create.mutate(name.trim());
+  }
+
+  function reorderProjects(nextActiveIds: string[]) {
+    const all = projects.data;
+    if (!all) return;
+
+    let cursor = 0;
+    const nextIds = all.map((project) =>
+      project.status === 'active' ? (nextActiveIds[cursor++] ?? project.id) : project.id,
+    );
+    if (cursor !== nextActiveIds.length) return;
+    reorder.mutate(nextIds);
   }
 
   const active = projects.data?.filter((project) => project.status === 'active') ?? [];
@@ -93,17 +139,14 @@ export function Layout() {
               Projects unavailable · retry
             </button>
           )}
-          {active.map((project) => (
-            <NavLink
-              key={project.id}
-              to={`/p/${project.id}`}
-              onClick={onNavigate}
-              className={({ isActive }) => `nav-link project-link${isActive ? ' active' : ''}`}
-            >
-              <span className="project-dot" />
-              <span className="truncate">{project.name}</span>
-            </NavLink>
-          ))}
+          {active.length > 0 && (
+            <ProjectNavList
+              projects={active}
+              onNavigate={onNavigate}
+              onReorder={reorderProjects}
+              disabled={reorder.isPending}
+            />
+          )}
           {!projects.isPending && !projects.isError && active.length === 0 && (
             <p className="sidebar-hint">No projects yet. Add one above.</p>
           )}

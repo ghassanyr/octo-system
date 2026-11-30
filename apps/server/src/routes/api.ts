@@ -3,6 +3,7 @@ import {
   eventInputSchema,
   orderSettingSchema,
   projectInputSchema,
+  projectOrderSchema,
   projectPatchSchema,
   type EventInput,
 } from '@octo/shared';
@@ -17,6 +18,7 @@ import {
   getStaleItems,
   listItems,
   listProjects,
+  reorderProjects,
   restoreProject,
   searchItems,
   undoLast,
@@ -59,6 +61,12 @@ export async function apiRoutes(app: FastifyInstance, options: ApiRouteOptions) 
       description: parsed.data.description ?? null,
       slug: uniqueSlug(db, parsed.data.name),
     });
+  });
+
+  app.patch('/api/projects/order', async (request, reply) => {
+    const parsed = projectOrderSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid project order' });
+    return reorderProjects(db, parsed.data.projectIds);
   });
 
   app.patch('/api/projects/:id', async (request, reply) => {

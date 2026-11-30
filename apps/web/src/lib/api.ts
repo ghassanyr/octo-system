@@ -61,6 +61,12 @@ export const api = {
       body: JSON.stringify({ orderMode }),
     }),
 
+  reorderProjects: (projectIds: string[]) =>
+    request<Project[]>('/projects/order', {
+      method: 'PATCH',
+      body: JSON.stringify({ projectIds }),
+    }),
+
   archiveProject: (id: string) => request<Project>(`/projects/${id}/archive`, { method: 'POST' }),
   restoreProject: (id: string) => request<Project>(`/projects/${id}/restore`, { method: 'POST' }),
 

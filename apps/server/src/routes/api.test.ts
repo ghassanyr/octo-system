@@ -198,6 +198,58 @@ describe('project and capture API', () => {
     }
   });
 
+  it('reorders the project sidebar and keeps new projects at the end', async () => {
+    const app = await buildApp({ dbPath: ':memory:' });
+
+    try {
+      for (const name of ['Atlas', 'Beacon', 'Cinder']) {
+        const response = await app.inject({
+          method: 'POST',
+          url: '/api/projects',
+          payload: { name },
+        });
+        expect(response.statusCode).toBe(200);
+      }
+
+      const before = await app.inject({ method: 'GET', url: '/api/projects' });
+      const ids = before.json<{ id: string }[]>().map((project) => project.id);
+      expect(ids).toHaveLength(3);
+
+      const reversed = [...ids].reverse();
+      const reordered = await app.inject({
+        method: 'PATCH',
+        url: '/api/projects/order',
+        payload: { projectIds: reversed },
+      });
+      expect(reordered.statusCode).toBe(200);
+      expect(reordered.json<{ id: string }[]>().map((project) => project.id)).toEqual(reversed);
+
+      const listed = await app.inject({ method: 'GET', url: '/api/projects' });
+      expect(listed.json<{ id: string }[]>().map((project) => project.id)).toEqual(reversed);
+
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/projects',
+        payload: { name: 'Delta' },
+      });
+      const delta = created.json<{ id: string }>();
+      const after = await app.inject({ method: 'GET', url: '/api/projects' });
+      expect(after.json<{ id: string }[]>().map((project) => project.id)).toEqual([
+        ...reversed,
+        delta.id,
+      ]);
+
+      const invalid = await app.inject({
+        method: 'PATCH',
+        url: '/api/projects/order',
+        payload: { projectIds: 'not-an-array' },
+      });
+      expect(invalid.statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
+
   it('reorders inbox entries and can reset to newest first', async () => {
     const app = await buildApp({ dbPath: ':memory:' });
 
