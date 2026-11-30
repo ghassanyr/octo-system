@@ -1033,6 +1033,7 @@ h1:hover .rename-trigger,
 .row.is-done .row-title {
   text-decoration: line-through;
   text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
 }
 
 .row.is-dragging,
@@ -1336,6 +1337,7 @@ a.row-title:hover {
   color: var(--muted);
   text-decoration: line-through;
   text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
 }
 
 .subitem-body {
