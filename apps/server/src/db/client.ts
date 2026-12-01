@@ -1,5 +1,6 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
@@ -12,6 +13,22 @@ export interface DatabaseHandle {
   close: () => void;
 }
 
+const moduleDir = dirname(fileURLToPath(import.meta.url));
+
+export function resolveMigrationsFolder(): string {
+  const candidates = [
+    resolve(moduleDir, '../drizzle'),
+    resolve(moduleDir, '../../drizzle'),
+    resolve(process.cwd(), 'drizzle'),
+    resolve(process.cwd(), 'apps/server/drizzle'),
+  ];
+  const folder = candidates.find((candidate) => existsSync(resolve(candidate, 'meta/_journal.json')));
+  if (!folder) {
+    throw new Error(`Cannot find Drizzle migrations folder. Checked: ${candidates.join(', ')}`);
+  }
+  return folder;
+}
+
 export function createDatabase(dbPath: string): DatabaseHandle {
   if (dbPath !== ':memory:') mkdirSync(dirname(dbPath), { recursive: true });
 
@@ -20,7 +37,7 @@ export function createDatabase(dbPath: string): DatabaseHandle {
   sqlite.pragma('foreign_keys = ON');
 
   const db = drizzle(sqlite, { schema });
-  migrate(db, { migrationsFolder: resolve(process.cwd(), 'drizzle') });
+  migrate(db, { migrationsFolder: resolveMigrationsFolder() });
 
   return { db, close: () => sqlite.close() };
 }
