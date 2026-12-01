@@ -1,10 +1,17 @@
 import { eq } from 'drizzle-orm';
-import { orderModeSchema, type OrderMode } from '@octo/shared';
+import {
+  orderModeSchema,
+  tagColorsSchema,
+  type OrderMode,
+  type TagColor,
+  type TagColors,
+} from '@octo/shared';
 import type { Db } from './client.js';
 import { settings } from './schema.js';
 
 const INBOX_ORDER_KEY = 'inbox.orderMode';
 const PROJECT_ORDER_KEY = 'projects.order';
+const TAG_COLORS_KEY = 'tags.colors';
 
 export function getInboxOrderMode(db: Db): OrderMode {
   const row = db.select().from(settings).where(eq(settings.key, INBOX_ORDER_KEY)).get();
@@ -42,4 +49,29 @@ export function setProjectOrder(db: Db, projectIds: string[]): void {
     .values({ key: PROJECT_ORDER_KEY, value })
     .onConflictDoUpdate({ target: settings.key, set: { value } })
     .run();
+}
+
+export function getTagColors(db: Db): TagColors {
+  const row = db.select().from(settings).where(eq(settings.key, TAG_COLORS_KEY)).get();
+  if (!row) return {};
+
+  try {
+    return tagColorsSchema.parse(JSON.parse(row.value));
+  } catch {
+    return {};
+  }
+}
+
+export function setTagColor(db: Db, tag: string, color: TagColor | null): TagColors {
+  const colors = getTagColors(db);
+  if (color === null) delete colors[tag];
+  else colors[tag] = color;
+
+  const value = JSON.stringify(colors);
+  db.insert(settings)
+    .values({ key: TAG_COLORS_KEY, value })
+    .onConflictDoUpdate({ target: settings.key, set: { value } })
+    .run();
+
+  return colors;
 }
