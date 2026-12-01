@@ -19,6 +19,7 @@ import type { Item, Project } from '@octo/shared';
 import { FilterBar, type StreamFilter } from './FilterBar';
 import { ItemRow, ItemRowPreview } from './ItemRow';
 import { ErrorState } from './StateViews';
+import { hapticMedium } from '../lib/capacitor';
 
 interface StreamProps {
   items: Item[] | undefined;
@@ -164,6 +165,7 @@ export function Stream({
     next.splice(from, 1);
     next.splice(to, 0, activeId);
 
+    void hapticMedium();
     onReorder(activeId, next[to - 1] ?? null, next[to + 1] ?? null);
   }
 

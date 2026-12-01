@@ -16,7 +16,7 @@
     "typecheck": "pnpm -r typecheck",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
-    "web:local": "pnpm --filter @octo/web build --mode local",
+    "web:local": "VITE_DATA_SOURCE=local pnpm --filter @octo/web build",
     "mobile:sync": "pnpm --filter @octo/mobile sync:android",
     "mobile:open": "pnpm --filter @octo/mobile open:android"
   },

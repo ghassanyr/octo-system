@@ -6,6 +6,8 @@ import type { Project } from '@octo/shared';
 import { api } from '../lib/api';
 import { keys } from '../lib/queries';
 import { useShortcuts } from '../lib/useShortcuts';
+import { useCapacitorBack } from '../lib/useCapacitorBack';
+import { useCapacitorInit } from '../lib/useCapacitorInit';
 import { ProjectNavList } from './ProjectNav';
 import { useToast } from './Toasts';
 
@@ -15,6 +17,8 @@ export function Layout() {
   const queryClient = useQueryClient();
   const toast = useToast();
   useShortcuts();
+  useCapacitorInit();
+  useCapacitorBack();
 
   const projects = useQuery({ queryKey: keys.projects, queryFn: api.projects });
   const [creating, setCreating] = useState(false);

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { relativeTime } from '../lib/time';
 import { useEvents } from '../lib/useEvents';
+import { hapticLight, hapticMedium } from '../lib/capacitor';
 import { newId } from '../lib/uuid';
 
 interface ItemRowProps {
@@ -107,6 +108,7 @@ function SubItemRow({ item }: { item: Item }) {
   const done = item.status === 'done';
 
   function toggle() {
+    void hapticLight();
     events.mutate({
       type: 'item.status',
       projectId: item.projectId,
@@ -283,7 +285,7 @@ export function ItemRow({
   function setStatus(status: ItemStatus) {
     setMenuOpen(false);
     if (status === item.status) return;
-
+    void hapticLight();
     events.mutate({
       type: 'item.status',
       projectId: item.projectId,
@@ -298,6 +300,7 @@ export function ItemRow({
 
   function cycleStatus() {
     const current = statusOrder.indexOf(item.status);
+    void hapticLight();
     setStatus(statusOrder[(current + 1) % statusOrder.length]!);
   }
 

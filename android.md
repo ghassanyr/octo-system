@@ -293,7 +293,7 @@ Acceptance:
 
 ### Phase 3: Capacitor Android shell
 
-Status: Scaffolded (Android project generated and synced). Debug APK build not completed here because Android SDK/`adb` are not installed (Java 21 available).
+Status: Scaffolded (Android project generated and synced). Debug APK build not completed here because Android SDK/`adb` are not installed (Java 21 available). `@capacitor/app/haptics/status-bar/splash-screen/filesystem/share` installed in mobile/web integration work where applicable; rebuild web (`VITE_DATA_SOURCE=local`) then `pnpm mobile:sync` before Gradle build.
 
 Deliverables:
 
@@ -312,6 +312,8 @@ Acceptance:
 
 ### Phase 4: Mobile polish
 
+Status: Implemented in codebase (pending device validation). Added `apps/web/src/lib/capacitor.ts` (native checks + haptics wrappers), `useCapacitorInit` (StatusBar/SplashScreen on native), `useCapacitorBack` (hardware back closes menus via Escape when possible, else navigate back or exit on root). Wired into `Layout`; haptics on status toggles and drag-end (items/projects). `index.html` uses `viewport-fit=cover`; safe-area padding already present in CSS. Web typecheck/build pass. Local web builds via `VITE_DATA_SOURCE=local` (root `web:local` updated). Android sync still requires building web `dist` first, then `mobile:sync`.
+
 Deliverables:
 
 - Tune touch drag, long press, inline editors, and scrolling.
@@ -326,11 +328,10 @@ Acceptance:
 - No blocked scrolling or accidental drags.
 - Back navigation closes menus and sheets before leaving the app.
 
-### Phase 5: Backup, release build, and hardening
+### Phase 5: Release build and hardening
 
 Deliverables:
 
-- Add backup export and import.
 - Add release signing setup.
 - Build a signed release APK for `arm64-v8a`.
 - Add version code and version name handling.
@@ -345,16 +346,6 @@ Acceptance:
 - App works offline with no network requests.
 - All automated checks pass.
 
-### Phase 6: Optional Play Store preparation
-
-Not part of the first release.
-
-Possible work:
-
-- Build an Android App Bundle.
-- Set up Play App Signing.
-- Prepare store listing, screenshots, privacy policy, and content declarations.
-- Confirm current target SDK requirements.
 
 ## Definition of Done
 

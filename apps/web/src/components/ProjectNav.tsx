@@ -21,6 +21,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Archive, Check, GripVertical, MoreVertical, Pencil, Trash2, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import type { Project } from '@octo/shared';
+import { hapticMedium } from '../lib/capacitor';
 
 interface ProjectNavListProps {
   projects: Project[];
@@ -265,6 +266,7 @@ export function ProjectNavList({
     const next = [...ids];
     next.splice(from, 1);
     next.splice(to, 0, draggedId);
+    void hapticMedium();
     onReorder(next);
   }
 
