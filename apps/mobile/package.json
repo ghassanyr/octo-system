@@ -1,0 +1,26 @@
+{
+  "name": "@octo/mobile",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Octo Android (Capacitor) shell",
+  "scripts": {
+    "sync": "npx cap sync android",
+    "sync:android": "npx cap sync android",
+    "open:android": "npx cap open android",
+    "build:apk:debug": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/filesystem": "^7.0.0",
+    "@capacitor/haptics": "^7.0.0",
+    "@capacitor/share": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "typescript": "^5.9.2"
+  }
+}

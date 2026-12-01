@@ -15,7 +15,10 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "backup": "node scripts/backup.mjs",
-    "restore": "node scripts/restore.mjs"
+    "restore": "node scripts/restore.mjs",
+    "web:local": "pnpm --filter @octo/web build --mode local",
+    "mobile:sync": "pnpm --filter @octo/mobile sync:android",
+    "mobile:open": "pnpm --filter @octo/mobile open:android"
   },
   "devDependencies": {
     "pm2": "^7.1.2",

@@ -293,6 +293,8 @@ Acceptance:
 
 ### Phase 3: Capacitor Android shell
 
+Status: Scaffolded (Android project generated and synced). Debug APK build not completed here because Android SDK/`adb` are not installed (Java 21 available).
+
 Deliverables:
 
 - Add `apps/mobile` with Capacitor.

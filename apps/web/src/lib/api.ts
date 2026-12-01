@@ -43,5 +43,7 @@ type ApiClient = {
   importSnapshot?: (json: string) => Promise<void>;
 };
 
-export const api: ApiClient =
-  import.meta.env.VITE_DATA_SOURCE === 'local' ? localApi : remoteApi;
+const isLocal =
+  import.meta.env.VITE_DATA_SOURCE === 'local' || import.meta.env.MODE === 'local';
+
+export const api: ApiClient = isLocal ? localApi : remoteApi;
