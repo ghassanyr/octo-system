@@ -50,6 +50,12 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 body {
@@ -1901,8 +1907,18 @@ button.tag {
 @media (max-width: 720px) {
   .app-shell {
     display: block;
-    padding-top: 56px;
+    padding-top: calc(56px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-shell:has(.page:has(.empty-state, .stream > .row:only-child)):not(:has(.subitem-collapse.is-open, .row-note-editor, .status-menu, .tag-picker)) {
+    height: 100vh;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .app-shell:has(.empty-state) .empty-state {
+    padding: 30px 18px;
   }
 
   .sidebar {
@@ -1911,7 +1927,7 @@ button.tag {
 
   .mobile-header {
     position: fixed;
-    inset: 0 0 auto 0;
+    inset: env(safe-area-inset-top, 0px) 0 auto 0;
     z-index: 30;
     display: flex;
     align-items: center;
@@ -1947,11 +1963,13 @@ button.tag {
   }
 
   .main {
-    min-height: calc(100vh - 56px);
+    min-height: calc(
+      100vh - 56px - env(safe-area-inset-top, 0px) - 66px - env(safe-area-inset-bottom, 0px)
+    );
   }
 
   .page {
-    padding: 22px 16px calc(96px + env(safe-area-inset-bottom, 0px));
+    padding: 22px 16px calc(20px + env(safe-area-inset-bottom, 0px));
   }
 
   .page-header {
@@ -2205,6 +2223,10 @@ button.tag {
 }
 
 @media (hover: none) {
+  :focus-visible {
+    outline: none;
+  }
+
   .row-actions,
   .subitem-actions,
   .subitem-add-trigger,

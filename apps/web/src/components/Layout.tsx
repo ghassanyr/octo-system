@@ -431,13 +431,6 @@ export function Layout() {
           <Inbox size={19} />
           <span>Inbox</span>
         </NavLink>
-        <NavLink
-          to="/review"
-          className={({ isActive }) => `mobile-nav-link${isActive ? ' active' : ''}`}
-        >
-          <CalendarCheck2 size={19} />
-          <span>Review</span>
-        </NavLink>
         <button
           type="button"
           className={`mobile-nav-link${sheetOpen ? ' active' : ''}`}
@@ -447,6 +440,13 @@ export function Layout() {
           <FolderClosed size={19} />
           <span>Projects</span>
         </button>
+        <NavLink
+          to="/review"
+          className={({ isActive }) => `mobile-nav-link${isActive ? ' active' : ''}`}
+        >
+          <CalendarCheck2 size={19} />
+          <span>Review</span>
+        </NavLink>
         <NavLink
           to="/archived"
           className={({ isActive }) => `mobile-nav-link${isActive ? ' active' : ''}`}

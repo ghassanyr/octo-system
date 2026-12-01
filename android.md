@@ -1,8 +1,9 @@
 # Octo Android App Plan
 
+location: octo-system/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
 ## Status
 
-Phase 1 is complete. The offline IndexedDB data layer, local repository, snapshot import/export, and tests are implemented. Later phases have not started.
+Phases 1-5 are implemented. Android SDK is at `~/android-sdk`, debug APK builds successfully, and Android launcher icons are generated from the web favicon via `pnpm mobile:sync`. Signed release build, ABI splits, and a final device pass remain.
 
 ## Decision
 
@@ -293,7 +294,7 @@ Acceptance:
 
 ### Phase 3: Capacitor Android shell
 
-Status: Scaffolded (Android project generated and synced). Debug APK build not completed here because Android SDK/`adb` are not installed (Java 21 available). `@capacitor/app/haptics/status-bar/splash-screen/filesystem/share` installed in mobile/web integration work where applicable; rebuild web (`VITE_DATA_SOURCE=local`) then `pnpm mobile:sync` before Gradle build.
+Status: Complete. Android project generated and synced, SDK uses `~/android-sdk`, and `assembleDebug` succeeds. `@capacitor/app/haptics/status-bar/splash-screen/filesystem/share` installed in mobile/web integration work where applicable; rebuild web (`pnpm web:local`) then `pnpm mobile:sync` before Gradle build. Launcher icons come from `apps/mobile/icons/android` and are installed by `scripts/mobile-icons.mjs` during `mobile:sync`.
 
 Deliverables:
 
@@ -312,7 +313,7 @@ Acceptance:
 
 ### Phase 4: Mobile polish
 
-Status: Implemented in codebase (pending device validation). Added `apps/web/src/lib/capacitor.ts` (native checks + haptics wrappers), `useCapacitorInit` (StatusBar/SplashScreen on native), `useCapacitorBack` (hardware back closes menus via Escape when possible, else navigate back or exit on root). Wired into `Layout`; haptics on status toggles and drag-end (items/projects). `index.html` uses `viewport-fit=cover`; safe-area padding already present in CSS. Web typecheck/build pass. Local web builds via `VITE_DATA_SOURCE=local` (root `web:local` updated). Android sync still requires building web `dist` first, then `mobile:sync`.
+Status: Implemented. Added `apps/web/src/lib/capacitor.ts` (native checks + haptics wrappers), `useCapacitorInit` (non-overlay StatusBar, StatusBar/SplashScreen on native), `useCapacitorBack` (hardware back closes menus via Escape when possible, else navigate back or exit on root). Wired into `Layout`; haptics on status toggles and drag-end (items/projects). `index.html` uses `viewport-fit=cover`; CSS uses top/bottom safe-area insets, removes native tap/focus boxes, reorders mobile nav, and suppresses scrolling for empty or single-entry streams. Web typecheck/build pass. Local web builds via `pnpm web:local`, then `pnpm mobile:sync`.
 
 Deliverables:
 
@@ -330,7 +331,7 @@ Acceptance:
 
 ### Phase 5: Backup, release build, and hardening
 
-Status: Backup export/import (JSON snapshot) in sidebar for local builds (`apps/web/src/components/Layout.tsx` uses `api.exportSnapshotJson`/`api.importSnapshot`). Android `versionName` 0.1.0, `versionCode` 1 (`apps/mobile/android/app/build.gradle`). Scripts: root `mobile:apk:debug`, `mobile:apk:release`; mobile `build:apk:debug`, `build:apk:release` (Gradle). Release unsigned unless signing configured; `arm64-v8a`/ABI splits, size audit, and device pass pending (no Android SDK/keystore in this env).
+Status: Backup export/import (JSON snapshot) in sidebar for local builds (`apps/web/src/components/Layout.tsx` uses `api.exportSnapshotJson`/`api.importSnapshot`). Android `versionName` 1.0, `versionCode` 1 (`apps/mobile/android/app/build.gradle`). Scripts: root `mobile:apk:debug`, `mobile:apk:release`; mobile `build:apk:debug`, `build:apk:release` (Gradle). Debug APK builds at `apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk`. Release unsigned unless signing configured; `arm64-v8a`/ABI splits, size audit, and final device pass pending.
 
 Deliverables:
 

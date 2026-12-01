@@ -8,6 +8,7 @@ export function useCapacitorInit(): void {
     void (async () => {
       try {
         const { StatusBar, Style } = await import('@capacitor/status-bar');
+        await StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
         await StatusBar.setStyle({ style: Style.Dark });
         await StatusBar.setBackgroundColor({ color: '#221526' }).catch(() => {});
       } catch {
