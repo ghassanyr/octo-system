@@ -4,11 +4,9 @@
   "version": "0.1.0",
   "description": "Octo Android (Capacitor) shell",
   "scripts": {
-    "sync": "npx cap sync android && node ../../scripts/mobile-icons.mjs",
-    "sync:android": "npx cap sync android && node ../../scripts/mobile-icons.mjs",
+    "sync:android": "node ../../scripts/mobile-sync.mjs",
     "open:android": "npx cap open android",
-    "build:apk:debug": "cd android && ./gradlew assembleDebug",
-    "build:apk:release": "cd android && ./gradlew assembleRelease"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@capacitor/app": "^7.0.0",
