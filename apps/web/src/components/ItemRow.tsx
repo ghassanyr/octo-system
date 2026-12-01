@@ -12,7 +12,6 @@ import type { Item, ItemStatus, Project, TagColor } from '@octo/shared';
 import {
   Check,
   ChevronDown,
-  ChevronRight,
   ExternalLink,
   GripVertical,
   Link2,
@@ -489,6 +488,7 @@ export function ItemRow({
 
   const hasChildren = subItems.length > 0;
   const expanded = hasChildren && !collapsed;
+  const panelOpen = (hasChildren || addingChild) && !collapsed;
 
   function startPress(event: ReactPointerEvent<HTMLLIElement>) {
     const target = event.target as HTMLElement;
@@ -633,7 +633,10 @@ export function ItemRow({
                 aria-expanded={expanded}
                 aria-label={expanded ? 'Collapse sub-items' : 'Expand sub-items'}
               >
-                {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                <ChevronDown
+                  size={14}
+                  className={`subitem-chevron${expanded ? '' : ' is-collapsed'}`}
+                />
               </button>
             )}
             {item.kind === 'link' && item.url ? (
@@ -742,46 +745,54 @@ export function ItemRow({
         </div>
       )}
 
-      {expanded && (
-        <ul className="subitem-list">
-          {subItems.map((child) => (
-            <SubItemRow key={child.id} item={child} />
-          ))}
-        </ul>
-      )}
-
-      {addingChild && (
-        <form className="subitem-add" onSubmit={submitChild}>
-          <Plus size={13} />
-          <input
-            autoFocus
-            value={childDraft}
-            onChange={(event) => setChildDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.stopPropagation();
-                cancelAddChild();
-              }
-            }}
-            onBlur={(event) => {
-              if (event.currentTarget.form?.contains(event.relatedTarget as Node)) return;
-              if (!childDraft.trim()) cancelAddChild();
-            }}
-            placeholder="Add a sub-item"
-            aria-label="New sub-item title"
-          />
-          <button type="submit" className="icon-button ghost" aria-label="Save sub-item">
-            <Check size={14} />
-          </button>
-          <button
-            type="button"
-            className="icon-button ghost"
-            onClick={cancelAddChild}
-            aria-label="Cancel sub-item"
-          >
-            <X size={14} />
-          </button>
-        </form>
+      {(hasChildren || addingChild) && (
+        <div
+          className={`subitem-collapse${panelOpen ? ' is-open' : ''}`}
+          aria-hidden={panelOpen ? undefined : true}
+        >
+          <div className="subitem-collapse-inner">
+            {hasChildren && (
+              <ul className="subitem-list">
+                {subItems.map((child) => (
+                  <SubItemRow key={child.id} item={child} />
+                ))}
+              </ul>
+            )}
+            {addingChild && (
+              <form className="subitem-add" onSubmit={submitChild}>
+                <Plus size={13} />
+                <input
+                  autoFocus
+                  value={childDraft}
+                  onChange={(event) => setChildDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.stopPropagation();
+                      cancelAddChild();
+                    }
+                  }}
+                  onBlur={(event) => {
+                    if (event.currentTarget.form?.contains(event.relatedTarget as Node)) return;
+                    if (!childDraft.trim()) cancelAddChild();
+                  }}
+                  placeholder="Add a sub-item"
+                  aria-label="New sub-item title"
+                />
+                <button type="submit" className="icon-button ghost" aria-label="Save sub-item">
+                  <Check size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button ghost"
+                  onClick={cancelAddChild}
+                  aria-label="Cancel sub-item"
+                >
+                  <X size={14} />
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </li>
   );

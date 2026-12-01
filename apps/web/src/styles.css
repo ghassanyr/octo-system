@@ -1197,6 +1197,10 @@ a.row-title:hover {
   flex-wrap: wrap;
 }
 
+.row.has-subitems {
+  row-gap: 0;
+}
+
 .row-leading {
   display: flex;
   flex: 0 0 auto;
@@ -1302,6 +1306,38 @@ a.row-title:hover {
   gap: 4px;
   font-variant-numeric: tabular-nums;
   color: var(--dim);
+}
+
+.subitem-collapse {
+  display: grid;
+  flex: 0 0 100%;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--normal) var(--ease),
+    visibility 0s linear var(--normal);
+}
+
+.subitem-collapse.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition:
+    grid-template-rows var(--normal) var(--ease),
+    visibility 0s;
+}
+
+.subitem-collapse-inner {
+  min-height: 0;
+  padding-top: 8px;
+  overflow: hidden;
+}
+
+.subitem-chevron {
+  transition: transform var(--fast) var(--ease);
+}
+
+.subitem-chevron.is-collapsed {
+  transform: rotate(-90deg);
 }
 
 .subitem-list {
