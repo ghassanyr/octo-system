@@ -449,7 +449,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin-top: auto;
+  margin-top: 8px;
   padding: 14px 10px 0;
   border-top: 1px solid var(--line);
   font-size: 0.72rem;
@@ -2317,4 +2317,20 @@ button.tag {
       opacity: 0;
     }
   }
+}
+
+.backup-section {
+  margin-top: 12px;
+}
+
+.backup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 6px;
+}
+
+.backup-actions .sidebar-link.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
 }

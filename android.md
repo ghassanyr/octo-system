@@ -328,10 +328,13 @@ Acceptance:
 - No blocked scrolling or accidental drags.
 - Back navigation closes menus and sheets before leaving the app.
 
-### Phase 5: Release build and hardening
+### Phase 5: Backup, release build, and hardening
+
+Status: Backup export/import (JSON snapshot) in sidebar for local builds (`apps/web/src/components/Layout.tsx` uses `api.exportSnapshotJson`/`api.importSnapshot`). Android `versionName` 0.1.0, `versionCode` 1 (`apps/mobile/android/app/build.gradle`). Scripts: root `mobile:apk:debug`, `mobile:apk:release`; mobile `build:apk:debug`, `build:apk:release` (Gradle). Release unsigned unless signing configured; `arm64-v8a`/ABI splits, size audit, and device pass pending (no Android SDK/keystore in this env).
 
 Deliverables:
 
+- Add backup export and import.
 - Add release signing setup.
 - Build a signed release APK for `arm64-v8a`.
 - Add version code and version name handling.

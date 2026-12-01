@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Archive, CalendarCheck2, FolderClosed, Inbox, Plus, X } from 'lucide-react';
+import { Archive, CalendarCheck2, Download, FolderClosed, Inbox, Plus, Upload, X } from 'lucide-react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { Project } from '@octo/shared';
 import { api } from '../lib/api';
@@ -24,6 +24,7 @@ export function Layout() {
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
 
   useEffect(() => {
     setSheetOpen(false);
@@ -160,6 +161,52 @@ export function Layout() {
       });
     },
   });
+
+  async function handleExportBackup() {
+    if (!api.exportSnapshotJson) return;
+    setBackupBusy(true);
+    try {
+      const json = await api.exportSnapshotJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `octo-snapshot-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.push({ title: 'Backup exported' });
+    } catch (error) {
+      toast.push({
+        title: 'Export failed',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function handleImportBackup(file: File | null) {
+    if (!file || !api.importSnapshot) return;
+    if (!window.confirm('Importing will replace all current local data. Continue?')) return;
+    setBackupBusy(true);
+    try {
+      const text = await file.text();
+      await api.importSnapshot(text);
+      await queryClient.invalidateQueries();
+      toast.push({ title: 'Backup imported' });
+    } catch (error) {
+      toast.push({
+        title: 'Import failed',
+        detail: error instanceof Error ? error.message : undefined,
+        tone: 'error',
+      });
+    } finally {
+      setBackupBusy(false);
+    }
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -301,6 +348,40 @@ export function Layout() {
         </nav>
 
         {renderProjectPanel()}
+
+        {api.exportSnapshotJson && (
+          <div className="sidebar-section backup-section">
+            <div className="section-heading">
+              <span>Backup</span>
+            </div>
+            <div className="backup-actions">
+              <button
+                type="button"
+                className="sidebar-link"
+                onClick={() => void handleExportBackup()}
+                disabled={backupBusy}
+              >
+                <Download size={15} />
+                <span>Export JSON</span>
+              </button>
+              <label className={`sidebar-link${backupBusy ? ' is-disabled' : ''}`}>
+                <Upload size={15} />
+                <span>Import JSON</span>
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  style={{ display: 'none' }}
+                  disabled={backupBusy}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    e.target.value = '';
+                    void handleImportBackup(f);
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+        )}
 
         <div className="sidebar-footer">
           <button type="button" className="footer-capture" onClick={focusCapture}>

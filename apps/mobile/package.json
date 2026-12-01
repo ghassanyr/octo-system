@@ -7,7 +7,8 @@
     "sync": "npx cap sync android",
     "sync:android": "npx cap sync android",
     "open:android": "npx cap open android",
-    "build:apk:debug": "cd android && ./gradlew assembleDebug"
+    "build:apk:debug": "cd android && ./gradlew assembleDebug",
+    "build:apk:release": "cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
     "@capacitor/app": "^7.0.0",

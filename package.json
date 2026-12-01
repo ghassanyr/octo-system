@@ -18,7 +18,9 @@
     "restore": "node scripts/restore.mjs",
     "web:local": "VITE_DATA_SOURCE=local pnpm --filter @octo/web build",
     "mobile:sync": "pnpm --filter @octo/mobile sync:android",
-    "mobile:open": "pnpm --filter @octo/mobile open:android"
+    "mobile:open": "pnpm --filter @octo/mobile open:android",
+    "mobile:apk:debug": "pnpm run web:local && pnpm --filter @octo/mobile sync:android && cd apps/mobile/android && ./gradlew assembleDebug",
+    "mobile:apk:release": "pnpm run web:local && pnpm --filter @octo/mobile sync:android && cd apps/mobile/android && ./gradlew assembleRelease"
   },
   "devDependencies": {
     "pm2": "^7.1.2",
