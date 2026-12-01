@@ -4,12 +4,15 @@ import {
   projectInputSchema,
   projectOrderSchema,
   projectPatchSchema,
+  tagColorInputSchema,
   type EventInput,
   type EventRecord,
   type Item,
   type OrderMode,
   type OrderSetting,
   type Project,
+  type TagColor,
+  type TagColors,
 } from '@octo/shared';
 import { offlineDb } from './db';
 import {
@@ -31,7 +34,7 @@ import {
   undoLast,
   updateProject,
 } from './repository';
-import { getInboxOrderMode, setInboxOrderMode } from './settings';
+import { getInboxOrderMode, getTagColors, setInboxOrderMode, setTagColor as setLocalTagColor } from './settings';
 import { buildSnapshot, snapshotToJson } from './snapshot';
 import type { DigestEntry, DigestRange } from '../remote-api';
 
@@ -57,6 +60,14 @@ async function uniqueSlug(name: string): Promise<string> {
 
 export const localApi = {
   projects: async (): Promise<Project[]> => listProjects(offlineDb),
+
+  tagColors: async (): Promise<TagColors> => getTagColors(offlineDb),
+
+  setTagColor: async (tag: string, color: TagColor | null): Promise<TagColors> => {
+    const parsed = tagColorInputSchema.safeParse({ tag, color });
+    if (!parsed.success) throw new Error('Invalid tag color');
+    return setLocalTagColor(offlineDb, parsed.data.tag, parsed.data.color);
+  },
 
   createProject: async (name: string): Promise<Project> => {
     const parsed = projectInputSchema.safeParse({ name });

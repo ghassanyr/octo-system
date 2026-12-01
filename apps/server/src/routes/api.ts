@@ -5,10 +5,16 @@ import {
   projectInputSchema,
   projectOrderSchema,
   projectPatchSchema,
+  tagColorInputSchema,
   type EventInput,
 } from '@octo/shared';
 import type { Db } from '../db/client.js';
-import { getInboxOrderMode, setInboxOrderMode } from '../db/settings.js';
+import {
+  getInboxOrderMode,
+  getTagColors,
+  setInboxOrderMode,
+  setTagColor,
+} from '../db/settings.js';
 import {
   appendEvent,
   archiveProject,
@@ -97,6 +103,14 @@ export async function apiRoutes(app: FastifyInstance, options: ApiRouteOptions) 
     const deleted = deleteProject(db, params.id);
     if (!deleted) return reply.code(404).send({ error: 'Project not found' });
     return deleted;
+  });
+
+  app.get('/api/tags/colors', async () => getTagColors(db));
+
+  app.patch('/api/tags/colors', async (request, reply) => {
+    const parsed = tagColorInputSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: 'Invalid tag color' });
+    return setTagColor(db, parsed.data.tag, parsed.data.color);
   });
 
   app.get('/api/inbox/order', async () => ({ orderMode: getInboxOrderMode(db) }));

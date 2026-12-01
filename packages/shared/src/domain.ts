@@ -10,6 +10,18 @@ export type ProjectStatus = z.infer<typeof projectStatusSchema>;
 export const orderModeSchema = z.enum(['chronological', 'manual']);
 export type OrderMode = z.infer<typeof orderModeSchema>;
 
+export const tagColorSchema = z.enum(['plum', 'teal', 'amber', 'rose']);
+export type TagColor = z.infer<typeof tagColorSchema>;
+
+export const tagColorsSchema = z.record(z.string(), tagColorSchema);
+export type TagColors = z.infer<typeof tagColorsSchema>;
+
+export const tagColorInputSchema = z.object({
+  tag: z.string().min(1),
+  color: tagColorSchema.nullable(),
+});
+export type TagColorInput = z.infer<typeof tagColorInputSchema>;
+
 export const orderSettingSchema = z.object({ orderMode: orderModeSchema });
 export type OrderSetting = z.infer<typeof orderSettingSchema>;
 

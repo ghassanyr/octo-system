@@ -5,6 +5,8 @@ import type {
   OrderMode,
   OrderSetting,
   Project,
+  TagColor,
+  TagColors,
 } from '@octo/shared';
 import { remoteApi } from './remote-api';
 import { localApi } from './offline/api';
@@ -22,6 +24,8 @@ export interface DigestRange {
 
 type ApiClient = {
   projects: () => Promise<Project[]>;
+  tagColors: () => Promise<TagColors>;
+  setTagColor: (tag: string, color: TagColor | null) => Promise<TagColors>;
   createProject: (name: string) => Promise<Project>;
   renameProject: (id: string, name: string) => Promise<Project>;
   setOrderMode: (id: string, orderMode: OrderMode) => Promise<Project>;
@@ -43,7 +47,6 @@ type ApiClient = {
   importSnapshot?: (json: string) => Promise<void>;
 };
 
-const isLocal =
-  import.meta.env.VITE_DATA_SOURCE === 'local' || import.meta.env.MODE === 'local';
+const isLocal = import.meta.env.VITE_DATA_SOURCE === 'local' || import.meta.env.MODE === 'local';
 
 export const api: ApiClient = isLocal ? localApi : remoteApi;

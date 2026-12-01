@@ -8,11 +8,10 @@ import {
 } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import type { Item, ItemStatus, Project } from '@octo/shared';
+import type { Item, ItemStatus, Project, TagColor } from '@octo/shared';
 import {
   Check,
   ChevronDown,
-  ChevronRight,
   ExternalLink,
   GripVertical,
   Link2,
@@ -26,7 +25,8 @@ import {
 } from 'lucide-react';
 import { relativeTime } from '../lib/time';
 import { useEvents } from '../lib/useEvents';
-import { hapticLight, hapticMedium } from '../lib/capacitor';
+import { hapticLight } from '../lib/capacitor';
+import { useTagColors } from '../lib/useTagColors';
 import { newId } from '../lib/uuid';
 
 interface ItemRowProps {
@@ -46,17 +46,89 @@ const kindIcons = {
 
 const statusOrder: ItemStatus[] = ['open', 'doing', 'blocked', 'done'];
 
-function RowMeta({ item, subItems }: { item: Item; subItems?: Item[] }) {
+interface RowMetaProps {
+  item: Item;
+  subItems?: Item[];
+  interactive?: boolean;
+}
+
+const tagColorChoices: { color: TagColor | null; label: string }[] = [
+  { color: null, label: 'Default' },
+  { color: 'plum', label: 'Plum' },
+  { color: 'teal', label: 'Teal' },
+  { color: 'amber', label: 'Amber' },
+  { color: 'rose', label: 'Rose' },
+];
+
+function RowMeta({ item, subItems, interactive = false }: RowMetaProps) {
+  const { colors, setColor } = useTagColors();
+  const [pickerTag, setPickerTag] = useState<string | null>(null);
   const total = subItems?.length ?? 0;
   const completed = subItems?.filter((entry) => entry.status === 'done').length ?? 0;
 
+  useEffect(() => {
+    if (!pickerTag) return;
+
+    function close(event: PointerEvent) {
+      if (!(event.target as HTMLElement).closest('.tag-field')) setPickerTag(null);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setPickerTag(null);
+    }
+
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [pickerTag]);
+
   return (
     <div className="row-meta">
-      {item.tags.map((tag) => (
-        <span key={tag} className="tag">
-          #{tag}
-        </span>
-      ))}
+      {item.tags.map((tag) => {
+        const color = colors[tag];
+        const open = pickerTag === tag;
+        const className = `tag${color ? ` tag-${color}` : ''}`;
+
+        return (
+          <span className="tag-field" key={tag}>
+            {interactive ? (
+              <button
+                type="button"
+                className={className}
+                onClick={() => setPickerTag(open ? null : tag)}
+                aria-label={`Color for tag ${tag}`}
+                aria-haspopup="menu"
+                aria-expanded={open}
+              >
+                #{tag}
+              </button>
+            ) : (
+              <span className={className}>#{tag}</span>
+            )}
+            {interactive && open && (
+              <div className="tag-picker" role="menu" aria-label={`Color for #${tag}`}>
+                {tagColorChoices.map(({ color: choice, label }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`tag-swatch${(color ?? null) === choice ? ' selected' : ''}`}
+                    onClick={() => {
+                      setColor.mutate({ tag, color: choice });
+                      setPickerTag(null);
+                    }}
+                    aria-label={label}
+                    title={label}
+                  >
+                    <span className={`swatch swatch-${choice ?? 'default'}`} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </span>
+        );
+      })}
       {item.status !== 'open' && item.status !== 'done' && (
         <span className={`status-pill ${item.status}`}>{item.status}</span>
       )}
@@ -419,6 +491,7 @@ export function ItemRow({
 
   const hasChildren = subItems.length > 0;
   const expanded = hasChildren && !collapsed;
+  const panelOpen = (hasChildren || addingChild) && !collapsed;
 
   function startPress(event: ReactPointerEvent<HTMLLIElement>) {
     const target = event.target as HTMLElement;
@@ -563,7 +636,10 @@ export function ItemRow({
                 aria-expanded={expanded}
                 aria-label={expanded ? 'Collapse sub-items' : 'Expand sub-items'}
               >
-                {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                <ChevronDown
+                  size={14}
+                  className={`subitem-chevron${expanded ? '' : ' is-collapsed'}`}
+                />
               </button>
             )}
             {item.kind === 'link' && item.url ? (
@@ -579,7 +655,7 @@ export function ItemRow({
         {!editing && item.body && item.body !== item.title && (
           <span className="row-note">{item.body}</span>
         )}
-        <RowMeta item={item} subItems={subItems} />
+        <RowMeta item={item} subItems={subItems} interactive />
       </div>
 
       <div className="row-actions">
@@ -672,46 +748,54 @@ export function ItemRow({
         </div>
       )}
 
-      {expanded && (
-        <ul className="subitem-list">
-          {subItems.map((child) => (
-            <SubItemRow key={child.id} item={child} />
-          ))}
-        </ul>
-      )}
-
-      {addingChild && (
-        <form className="subitem-add" onSubmit={submitChild}>
-          <Plus size={13} />
-          <input
-            autoFocus
-            value={childDraft}
-            onChange={(event) => setChildDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.stopPropagation();
-                cancelAddChild();
-              }
-            }}
-            onBlur={(event) => {
-              if (event.currentTarget.form?.contains(event.relatedTarget as Node)) return;
-              if (!childDraft.trim()) cancelAddChild();
-            }}
-            placeholder="Add a sub-item"
-            aria-label="New sub-item title"
-          />
-          <button type="submit" className="icon-button ghost" aria-label="Save sub-item">
-            <Check size={14} />
-          </button>
-          <button
-            type="button"
-            className="icon-button ghost"
-            onClick={cancelAddChild}
-            aria-label="Cancel sub-item"
-          >
-            <X size={14} />
-          </button>
-        </form>
+      {(hasChildren || addingChild) && (
+        <div
+          className={`subitem-collapse${panelOpen ? ' is-open' : ''}`}
+          aria-hidden={panelOpen ? undefined : true}
+        >
+          <div className="subitem-collapse-inner">
+            {hasChildren && (
+              <ul className="subitem-list">
+                {subItems.map((child) => (
+                  <SubItemRow key={child.id} item={child} />
+                ))}
+              </ul>
+            )}
+            {addingChild && (
+              <form className="subitem-add" onSubmit={submitChild}>
+                <Plus size={13} />
+                <input
+                  autoFocus
+                  value={childDraft}
+                  onChange={(event) => setChildDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.stopPropagation();
+                      cancelAddChild();
+                    }
+                  }}
+                  onBlur={(event) => {
+                    if (event.currentTarget.form?.contains(event.relatedTarget as Node)) return;
+                    if (!childDraft.trim()) cancelAddChild();
+                  }}
+                  placeholder="Add a sub-item"
+                  aria-label="New sub-item title"
+                />
+                <button type="submit" className="icon-button ghost" aria-label="Save sub-item">
+                  <Check size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="icon-button ghost"
+                  onClick={cancelAddChild}
+                  aria-label="Cancel sub-item"
+                >
+                  <X size={14} />
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
       )}
     </li>
   );

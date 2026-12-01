@@ -5,6 +5,8 @@ import type {
   OrderMode,
   OrderSetting,
   Project,
+  TagColor,
+  TagColors,
 } from '@octo/shared';
 
 export interface DigestEntry {
@@ -42,6 +44,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const remoteApi = {
   projects: () => request<Project[]>('/projects'),
+
+  tagColors: () => request<TagColors>('/tags/colors'),
+
+  setTagColor: (tag: string, color: TagColor | null) =>
+    request<TagColors>('/tags/colors', {
+      method: 'PATCH',
+      body: JSON.stringify({ tag, color }),
+    }),
 
   createProject: (name: string) =>
     request<Project>('/projects', {

@@ -531,4 +531,39 @@ describe('project and capture API', () => {
       await app.close();
     }
   });
+
+  it('saves tag colors as settings and clears them', async () => {
+    const app = await buildApp({ dbPath: ':memory:', auth: false });
+
+    try {
+      const initial = await app.inject({ method: 'GET', url: '/api/tags/colors' });
+      expect(initial.json()).toEqual({});
+
+      const saved = await app.inject({
+        method: 'PATCH',
+        url: '/api/tags/colors',
+        payload: { tag: 'work', color: 'teal' },
+      });
+      expect(saved.json()).toEqual({ work: 'teal' });
+
+      const again = await app.inject({ method: 'GET', url: '/api/tags/colors' });
+      expect(again.json()).toEqual({ work: 'teal' });
+
+      const cleared = await app.inject({
+        method: 'PATCH',
+        url: '/api/tags/colors',
+        payload: { tag: 'work', color: null },
+      });
+      expect(cleared.json()).toEqual({});
+
+      const invalid = await app.inject({
+        method: 'PATCH',
+        url: '/api/tags/colors',
+        payload: { tag: 'work', color: 'chartreuse' },
+      });
+      expect(invalid.statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
 });
